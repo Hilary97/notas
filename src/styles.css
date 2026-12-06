@@ -54,6 +54,11 @@ html {
 }
 
 body {
+  /* The shell owns the visible viewport: matching #root and .app means the
+     document never grows past the screen, so the browser can never slide the
+     top row out of view when the keyboard opens or the URL bar collapses. */
+  height: 100dvh;
+  overflow: hidden;
   background: var(--bg);
   color: var(--text);
   font-family: var(--ui-font);
@@ -188,9 +193,9 @@ button {
 .action-bar {
   display: flex;
   gap: 8px;
-  /* As low as the home gesture allows: the safe area minus a small breathing room. */
-  /* 8px so the home gesture never fights a tap, still visually flush. */
-  padding: 8px calc(10px + var(--safe-right)) 8px calc(10px + var(--safe-left));
+  /* The bar's own background reaches the screen edge, but its buttons stop above
+     the home gesture: the safe area is the strip the system reserves for it. */
+  padding: 8px calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(10px + var(--safe-left));
   border-top: 1px solid var(--line);
   background: var(--bg-elev);
 }
@@ -246,8 +251,10 @@ button {
     height: calc(100dvh - var(--kb, 0px));
   }
 
-  /* Bottom dock: the field right above the action bar, both within thumb reach. */
+  /* Bottom dock: the field right above the action bar, both within thumb reach
+     and clear of the home indicator. */
   .search {
+    --search-pad: 8px;
     order: 10;
     background: var(--bg-elev);
     border-top: 1px solid var(--line);
@@ -262,13 +269,14 @@ button {
     order: 12;
   }
 
-  /* Keyboard up: the field jumps to the top, the brand steps aside, and only
-     what is being typed plus its results stays on screen. */
+  /* Keyboard up: the field jumps to the top, clears the status bar and the notch,
+     and only what is being typed plus its results stays on screen. */
   .app[data-searching='true'] .sidebar-head {
     display: none;
   }
 
   .app[data-searching='true'] .search {
+    --search-pad: calc(10px + var(--safe-top));
     order: -1;
     border-top: 0;
     border-bottom: 1px solid var(--line);
@@ -304,14 +312,17 @@ button {
 /* ---------- search ---------- */
 
 .search {
+  /* Air above the field. The dock and the keyboard state change it, and the
+     magnifier and the clear button ride along so they stay centred on the input. */
+  --search-pad: 4px;
   position: relative;
-  padding: 4px calc(12px + var(--safe-right)) 10px calc(12px + var(--safe-left));
+  padding: var(--search-pad) calc(12px + var(--safe-right)) 10px calc(12px + var(--safe-left));
 }
 
 .search svg {
   position: absolute;
   left: calc(28px + var(--safe-left));
-  top: 23px;
+  top: calc(19px + var(--search-pad));
   color: var(--text-faint);
   pointer-events: none;
 }
@@ -351,8 +362,8 @@ button {
 .search .clear {
   position: absolute;
   right: calc(18px + var(--safe-right));
-  /* Vertically centred in the 54px field: (54 - 44) / 2 = 5, plus the 4px padding. */
-  top: 9px;
+  /* Centred in the 54px field: (54 - 44) / 2 = 5, plus the air above it. */
+  top: calc(5px + var(--search-pad));
   height: 44px;
   width: 44px;
   display: grid;
