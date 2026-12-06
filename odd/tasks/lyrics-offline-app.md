@@ -30,13 +30,13 @@ S6. Decisiones del dueño (respuestas del 2026-05-xx):
 
 | ID | Spec | Ruta | Qué entrega | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | S1, S4 | inline | Scaffold Vite+React+TS, manifest/service worker PWA, shell mínimo | `chore: scaffold vite react pwa base` |
-| T2 | S1, S5 | inline | Modelo `Song`, capa IndexedDB (CRUD, bulk, backup JSON) | `feat(db): indexeddb song store and json backup` |
-| T3 | S3 | inline | Buscador: normalización, índice invertido, prefijo, frase, ranking + tests | `feat(search): inverted index search with tests` |
-| T4 | S3, S4 | inline | UI: lista + buscador + lector offline con tipografía y atajos | `feat(ui): search-driven library and lyric reader` |
-| T5 | S5 | inline | Editor de letras (alta/edición/borrado) + preferencias persistidas | `feat(ui): song editor` |
-| T6 | S2 | inline | Importador HTML con preview, dedupe e inserción masiva | `feat(import): html importer` |
-| T7 | S4 | inline | Verificación offline (build + preview sin red), README | `docs: offline usage and backup` |
+| T1 | S1, S4 | inline | Scaffold Vite+React+TS, manifest/service worker PWA, shell mínimo | `7486a9f` |
+| T2 | S1, S5 | inline | Modelo `Song`, capa IndexedDB (CRUD, bulk, backup JSON) | `34d99e5` |
+| T3 | S3 | inline | Buscador: normalización, índice invertido, prefijo, frase, ranking + tests | `b9da1b6` |
+| T4 | S3, S4 | inline | UI: lista + buscador + lector offline con tipografía y atajos | `6068a6a` |
+| T5 | S5 | inline | Editor de letras (alta/edición/borrado) + preferencias persistidas | `148d0f6` |
+| T6 | S2 | inline | Importador HTML con preview, dedupe e inserción masiva | `f55c5e8` |
+| T7 | S4 | inline | Verificación offline (build + preview sin red), README | `4052344` |
 
 ## Log
 
@@ -45,3 +45,11 @@ L1. «vamos a crear una app que funcione sin conexion a internet, con vite para 
 L2. Respuestas del dueño: «Está en ~/Downloads» · «Instalada como app (PWA)» · «IndexedDB + export/import JSON»
 
 L3. Evidencia: `ls ~/Downloads` sin archivos `.html`/`.htm` (sólo `.atl`, `.DS_Store`, `.gitignore`, `.localized`, carpeta `718019083`). Ruta exacta del HTML pendiente de confirmación del dueño.
+
+L4. Evidencia de cierre (branch `feat/lyrics-offline-app`):
+    - `npx vitest run` → 5 archivos, 57 tests verdes (buscador 23, importer 8, db 8, backup 5, UI 12, perf 1).
+    - `npm run build` → dist con 10 entradas precacheadas (273 KiB); `node scripts/check-offline.mjs` → ✓ shell offline completo.
+    - `vite preview` → index.html, sw.js, manifest.webmanifest, icons e índice JS responden 200; el precache del service worker lista cada asset hasheado.
+    - Performance: 4000 canciones → buildIndex ~1.05 s, consulta promedio 2.7 ms.
+    - RDD: `gentle-ai review mode status` → off (global), no corresponde revisión nativa.
+L5. Pendiente único: la ruta real del HTML del dueño (`~/Downloads` no contiene `.html`). El importador cubre contenedores, títulos con letra debajo, `<pre>` y página única; se ajusta cuando llegue el archivo.
