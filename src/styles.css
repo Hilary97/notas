@@ -202,9 +202,9 @@ button {
 .action-bar {
   display: flex;
   gap: 8px;
-  /* The bar's own background reaches the screen edge, but its buttons stop above
-     the home gesture: the safe area is the strip the system reserves for it. */
-  padding: 8px calc(10px + var(--safe-right)) calc(2px + var(--safe-bottom)) calc(10px + var(--safe-left));
+  /* The buttons run to the screen edge: the strip the home indicator sits in is
+     painted by the bar itself instead of being reserved below the buttons. */
+  padding: 8px calc(10px + var(--safe-right)) 2px calc(10px + var(--safe-left));
   border-top: 1px solid var(--line);
   background: var(--bg-elev);
 }
@@ -262,7 +262,7 @@ button {
   }
 
   /* Bottom dock: the field right above the action bar, both within thumb reach
-     and clear of the home indicator. */
+     and running down to the screen edge. */
   .search {
     --search-pad: 8px;
     order: 10;
