@@ -468,9 +468,10 @@ describe('App', () => {
     const bar = container.querySelector('.action-bar')
     expect(bar).not.toBeNull()
     const labels = [...bar!.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'))
-    expect(labels).toEqual(['Nueva letra', 'Importar', 'Exportar', 'Cambiar tema'])
-    // The header no longer holds action buttons.
+    expect(labels).toEqual(['Nueva letra', 'Importar', 'Exportar'])
+    // The header no longer holds action buttons; the theme lives in the search field.
     expect(container.querySelectorAll('.sidebar-head button')).toHaveLength(0)
+    expect(container.querySelector('.search .search-theme')?.getAttribute('aria-label')).toBe('Cambiar tema')
   })
 
   it('deletes several selected lyrics at once and restores them with undo', async () => {
