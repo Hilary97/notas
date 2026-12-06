@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { openSongStore } from './lib/db'
 import type { Song } from './types'
@@ -42,8 +42,21 @@ function type(input: HTMLInputElement, value: string) {
   input.dispatchEvent(new Event('input', { bubbles: true }))
 }
 
+function typeInto(element: HTMLInputElement | HTMLTextAreaElement, value: string) {
+  const proto = element instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype
+  const setter = Object.getOwnPropertyDescriptor(proto, 'value')?.set
+  setter?.call(element, value)
+  element.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
 function click(element: Element) {
   element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+}
+
+function byText(text: string): Element {
+  const found = [...document.querySelectorAll('button')].find((button) => button.textContent?.includes(text))
+  if (!found) throw new Error(`no button containing ${text}`)
+  return found
 }
 
 beforeEach(async () => {
@@ -137,5 +150,111 @@ describe('App', () => {
 
     expect(document.documentElement.style.getPropertyValue('--lyrics-size')).toBe('20px')
     expect(JSON.parse(localStorage.getItem('letras.prefs')!).fontSize).toBe(20)
+  })
+
+  it('creates a new lyric from the editor and keeps it after reload', async () => {
+    await act(async () => {
+      click(byText('Nueva'))
+    })
+    await flush()
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull()
+
+    const title = container.querySelector<HTMLInputElement>('#song-title')!
+    const lyrics = container.querySelector<HTMLTextAreaElement>('#song-lyrics')!
+    const tags = container.querySelector<HTMLInputElement>('#song-tags')!
+    await act(async () => {
+      typeInto(title, 'Noche Clara')
+      typeInto(lyrics, 'una luz sobre el río')
+      typeInto(tags, 'propia, balada')
+    })
+    await act(async () => {
+      click(byText('Guardar'))
+    })
+    await flush()
+
+    expect(container.querySelector('[role="dialog"]')).toBeNull()
+    expect(container.querySelector('.reader h1')?.textContent).toBe('Noche Clara')
+    expect(container.querySelector('.reader pre')?.textContent).toContain('una luz sobre el río')
+
+    // The new lyric is searchable right away and lives in IndexedDB.
+    const input = container.querySelector<HTMLInputElement>('.search input')!
+    await act(async () => {
+      type(input, 'rio')
+    })
+    await flush()
+    expect(container.querySelectorAll('.row')).toHaveLength(1)
+
+    const store = await openSongStore('letras')
+    const stored = (await store.list()).find((item) => item.title === 'Noche Clara')
+    store.close()
+    expect(stored).toMatchObject({ tags: ['propia', 'balada'], lyrics: 'una luz sobre el río' })
+  })
+
+  it('shows an error instead of saving a lyric without a title', async () => {
+    await act(async () => {
+      click(byText('Nueva'))
+    })
+    await flush()
+    await act(async () => {
+      click(byText('Guardar'))
+    })
+    await flush()
+
+    expect(container.querySelector('[role="dialog"]')).not.toBeNull()
+    expect(container.textContent).toContain('necesita un título')
+    expect(container.querySelectorAll('.row')).toHaveLength(2)
+  })
+
+  it('edits an existing lyric in place', async () => {
+    await act(async () => {
+      click(container.querySelectorAll('.row')[0]!)
+    })
+    await flush()
+    await act(async () => {
+      click(container.querySelector('[title="Editar"]')!)
+    })
+    await flush()
+
+    const title = container.querySelector<HTMLInputElement>('#song-title')!
+    expect(title.value).toBe('Otra Canción')
+    await act(async () => {
+      typeInto(title, 'Otra Canción (en vivo)')
+    })
+    await act(async () => {
+      click(byText('Guardar'))
+    })
+    await flush()
+
+    expect(container.querySelector('.reader h1')?.textContent).toBe('Otra Canción (en vivo)')
+    expect(container.querySelectorAll('.row')).toHaveLength(2)
+  })
+
+  it('deletes a lyric only after confirmation', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    await act(async () => {
+      click(container.querySelectorAll('.row')[0]!)
+    })
+    await flush()
+    await act(async () => {
+      click(container.querySelector('[title="Editar"]')!)
+    })
+    await flush()
+    await act(async () => {
+      click(byText('Borrar'))
+    })
+    await flush()
+
+    expect(confirm).toHaveBeenCalled()
+    expect(container.querySelectorAll('.row')).toHaveLength(1)
+    confirm.mockRestore()
+  })
+
+  it('focuses the search box when "/" is pressed', async () => {
+    const input = container.querySelector<HTMLInputElement>('.search input')!
+    input.blur()
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }))
+    })
+    expect(document.activeElement).toBe(input)
   })
 })

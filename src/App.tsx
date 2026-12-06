@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DownloadIcon, PlusIcon, SearchIcon, ThemeIcon, XIcon } from './components/Icons'
+import { Editor } from './components/Editor'
 import { Reader } from './components/Reader'
 import { SongList } from './components/SongList'
 import { useSongs } from './hooks/useSongs'
@@ -7,16 +8,19 @@ import { serializeBackup } from './lib/backup'
 import { downloadFile, todayStamp } from './lib/download'
 import { loadPrefs, savePrefs, type Prefs } from './lib/prefs'
 import { buildIndex, search } from './lib/search'
+import type { Song, SongDraft } from './types'
 
 type MobileView = 'list' | 'reader'
+type EditorState = { song: Song | null } | null
 
 export default function App() {
-  const { songs, error } = useSongs()
+  const { songs, error, saveSong, deleteSong } = useSongs()
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs)
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(prefs.lastSongId)
   const [tagFilter, setTagFilter] = useState<string | null>(null)
   const [mobileView, setMobileView] = useState<MobileView>('list')
+  const [editor, setEditor] = useState<EditorState>(null)
   const [toast, setToast] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -82,6 +86,27 @@ export default function App() {
     setToast(`${all.length} ${all.length === 1 ? 'letra exportada' : 'letras exportadas'}`)
   }, [songs])
 
+  const handleSave = useCallback(
+    async (draft: SongDraft) => {
+      const saved = await saveSong(draft)
+      setEditor(null)
+      select(saved.id)
+      setToast(draft.id ? 'Letra actualizada' : 'Letra guardada')
+    },
+    [saveSong, select],
+  )
+
+  const handleDelete = useCallback(
+    async (id: string) => {
+      await deleteSong(id)
+      setEditor(null)
+      setSelectedId((current) => (current === id ? null : current))
+      setMobileView('list')
+      setToast('Letra borrada')
+    },
+    [deleteSong],
+  )
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
@@ -95,7 +120,13 @@ export default function App() {
         return
       }
       if (typing) return
-      if (event.key === 'j' || event.key === 'ArrowDown') {
+      if (event.key === 'n' && !meta) {
+        event.preventDefault()
+        setEditor({ song: null })
+      } else if (event.key === 'e' && !meta && selected) {
+        event.preventDefault()
+        setEditor({ song: selected })
+      } else if (event.key === 'j' || event.key === 'ArrowDown') {
         event.preventDefault()
         moveSelection(1)
       } else if (event.key === 'k' || event.key === 'ArrowUp') {
@@ -105,7 +136,7 @@ export default function App() {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [moveSelection])
+  }, [moveSelection, selected])
 
   const onSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
@@ -144,6 +175,14 @@ export default function App() {
           </button>
           <button type="button" className="icon-btn" onClick={exportBackup} title="Exportar copia de seguridad" aria-label="Exportar">
             <DownloadIcon />
+          </button>
+          <button
+            type="button"
+            className="icon-btn primary"
+            onClick={() => setEditor({ song: null })}
+            title="Nueva letra (n)"
+          >
+            <PlusIcon /> Nueva
           </button>
         </div>
 
@@ -209,6 +248,7 @@ export default function App() {
             terms={activeTerms}
             fontSize={prefs.fontSize}
             onFontSize={(fontSize) => setPrefs((current) => ({ ...current, fontSize }))}
+            onEdit={() => setEditor({ song: selected })}
             onBack={() => setMobileView('list')}
           />
         ) : (
@@ -229,6 +269,17 @@ export default function App() {
         )}
         {toast && <div className="toast">{toast}</div>}
       </section>
+
+      {editor && (
+        <Editor
+          key={editor.song?.id ?? 'new'}
+          song={editor.song}
+          knownTags={tags}
+          onSave={handleSave}
+          onDelete={editor.song ? handleDelete : undefined}
+          onClose={() => setEditor(null)}
+        />
+      )}
     </div>
   )
 }
