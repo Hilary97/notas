@@ -66,7 +66,7 @@ Cuando seleccionás una carpeta, el importador lee el `meta.json` de cada cuader
 La interfaz es una sola columna en el teléfono (lista → lector con botón **‹** para volver) y dos paneles en pantalla ancha. Detalles pensados para iOS:
 
 - Alturas con `100dvh` y `env(safe-area-inset-*)`: nada queda debajo del notch, la barra de estado ni el indicador de inicio.
-- Áreas táctiles de 44 px (botones, buscador, filas, chips) y sin `:hover` en pantallas táctiles, así no queda estado colgado al tocar.
+- Controles grandes: botones de 52 px, filas y chips más altos, buscador de 54 px con texto de 17 px, e íconos de 24 px en la barra inferior. Sin `:hover` en pantallas táctiles, así no queda estado colgado al tocar.
 - El buscador y los campos usan 16 px de tipografía: iOS no hace zoom al enfocar.
 - En el lector, el control **A− / A+** mueve el tamaño de la letra entre 16 y 40 px y lo recuerda; el número del medio muestra el valor actual.
 - Los diálogos ocupan la pantalla completa con acciones al pie (Cancelar / Guardar a lo ancho), y el footer respeta el área segura.

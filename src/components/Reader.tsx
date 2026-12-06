@@ -17,7 +17,7 @@ export function Reader({ song, terms, fontSize, onFontSize, onEdit, onBack }: Pr
     <>
       <div className="reader-bar">
         <button type="button" className="icon-btn mobile-back" onClick={onBack} aria-label="Volver a la lista">
-          <BackIcon />
+          <BackIcon size={22} />
         </button>
         <span className="offline-dot" title="Las letras viven en este dispositivo">
           <i />
@@ -49,7 +49,7 @@ export function Reader({ song, terms, fontSize, onFontSize, onEdit, onBack }: Pr
         </div>
         {onEdit && (
           <button type="button" className="icon-btn" onClick={onEdit} title="Editar">
-            <EditIcon />
+            <EditIcon size={22} />
           </button>
         )}
       </div>

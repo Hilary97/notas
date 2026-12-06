@@ -174,7 +174,7 @@ export default function App() {
             ref={searchRef}
             type="search"
             value={query}
-            placeholder="Buscar letra, título, artista…"
+            placeholder="Buscar en las letras…"
             aria-label="Buscar"
             spellCheck={false}
             autoComplete="off"
@@ -229,15 +229,15 @@ export default function App() {
             onClick={() => setEditor({ song: null })}
             aria-label="Nueva letra"
           >
-            <PlusIcon size={20} />
+            <PlusIcon size={24} />
             <span>Nueva</span>
           </button>
           <button type="button" className="action" onClick={() => setImportOpen(true)} aria-label="Importar">
-            <UploadIcon size={20} />
+            <UploadIcon size={24} />
             <span>Importar</span>
           </button>
           <button type="button" className="action" onClick={exportBackup} aria-label="Exportar">
-            <DownloadIcon size={20} />
+            <DownloadIcon size={24} />
             <span>Exportar</span>
           </button>
           <button
@@ -246,7 +246,7 @@ export default function App() {
             onClick={() => setPrefs((current) => ({ ...current, theme: current.theme === 'dark' ? 'light' : 'dark' }))}
             aria-label="Cambiar tema"
           >
-            <ThemeIcon size={20} />
+            <ThemeIcon size={24} />
             <span>Tema</span>
           </button>
         </nav>
