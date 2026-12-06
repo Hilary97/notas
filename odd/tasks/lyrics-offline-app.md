@@ -37,6 +37,7 @@ S6. Decisiones del dueño (respuestas del 2026-05-xx):
 | T5 | S5 | inline | Editor de letras (alta/edición/borrado) + preferencias persistidas | `148d0f6` |
 | T6 | S2 | inline | Importador HTML con preview, dedupe e inserción masiva | `f55c5e8` |
 | T7 | S4 | inline | Verificación offline (build + preview sin red), README | `4052344` |
+| T8 | S2 | inline | Importador real: Znote (.znote = tar + Note.znel con HTML en CDATA), lectura de archivo, carpeta y multi-archivo | (ver L7) |
 
 ## Log
 
@@ -53,3 +54,6 @@ L4. Evidencia de cierre (branch `feat/lyrics-offline-app`):
     - Performance: 4000 canciones → buildIndex ~1.05 s, consulta promedio 2.7 ms.
     - RDD: `gentle-ai review mode status` → off (global), no corresponde revisión nativa.
 L5. Pendiente único: la ruta real del HTML del dueño (`~/Downloads` no contiene `.html`). El importador cubre contenedores, títulos con letra debajo, `<pre>` y página única; se ajusta cuando llegue el archivo.
+
+L6. Evidencia: el «archivo HTML» resultado ser una exportación de Znote. `~/Downloads/718019083/` contiene 2 cuadernos (`Misa` 20 notas, `Mis Melodias` 191 notas); cada `*.znote` es un tar con un `Note.znel` (XML) cuyo `<ZContent><![CDATA[…]]>` trae el cuerpo en HTML. Verificado contra las 211 notas reales: 211/211 leídas, sin fugas de HTML en las letras, y el buscador devuelve los temas correctos («piedad» → 5, «ternura» → Madre Eres Ternura, «gabino» → Gabino…).
+L7. Evidencia T8: `npx tsc --noEmit` limpio; `npx vitest run` → 8 archivos, 71 tests verdes (znote 8, importFiles 5, App 13 incluyendo la importación de un `.znote` por el selector de archivos); `npm run build` + `node scripts/check-offline.mjs` ✓.

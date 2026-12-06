@@ -9,7 +9,7 @@ npm install
 npm run dev          # http://localhost:5173
 npm run build        # tsc + build de producción en dist/
 npm run preview      # sirve dist/ para probarlo como app instalada
-npm test             # 57 tests (buscador, almacenamiento, importador, UI)
+npm test             # 71 tests (buscador, almacenamiento, importadores, UI)
 ```
 
 ## Usarla como app (PWA)
@@ -24,14 +24,15 @@ Verificación del build offline:
 npm run build && node scripts/check-offline.mjs
 ```
 
-## Importar tu archivo HTML
+## Importar tus letras
 
-Botón **Importar** (o arrastrá el archivo). Acepta:
+Botón **Importar** (o arrastrá los archivos). Acepta:
 
-- **HTML**: detecta contenedores de canción (`div.song`, `.cancion`, `.letra`, `[data-song]`…), títulos con su letra debajo, bloques `<pre>` y páginas de una sola letra. Siempre muestra una vista previa antes de guardar y marca lo que ya tenés (comparando título + artista).
+- **Cuadernos Znote** (`.znote`): cada archivo es un tar con un `Note.znel` adentro; el título sale de `<ZTitle>` y el cuerpo en HTML del bloque `CDATA` se convierte en líneas de letra (una estrofa por bloque, líneas separadas donde había `<br>`). Podés seleccionar los 211 archivos de una vez con “Elegir archivos”, o la carpeta entera del cuaderno con “Elegir carpeta”. Las notas vacías o sin título se nombran con su primera línea y se pueden renombrar después.
+- **HTML**: detecta contenedores de canción (`div.song`, `.cancion`, `.letra`, `[data-song]`…), títulos con su letra debajo, bloques `<pre>` y páginas de una sola letra.
 - **Backup JSON**: restaura una exportación previa (merge por `id`, gana la copia más nueva).
 
-Si tu HTML no entra en ninguno de esos moldes, pegá el contenido en el cuadro de texto del diálogo y avisame cómo está armado: se ajusta el parser.
+Siempre muestra una vista previa antes de guardar y marca lo que ya tenés (comparando título + artista), con lo duplicado desmarcado. Si tu HTML no entra en esos moldes, pegá el contenido en el cuadro de texto del diálogo.
 
 ## Buscador
 
@@ -69,7 +70,10 @@ src/
   lib/search.ts        índice invertido y ranking
   lib/normalize.ts     normalización (acentos, mayúsculas, puntuación)
   lib/highlight.ts     rangos de coincidencia sobre el texto original
-  lib/importHtml.ts    parser del HTML y del backup
+  lib/importHtml.ts    parser de HTML de letras
+  lib/znote.ts         lector de cuadernos Znote (.znote)
+  lib/tar.ts           lector mínimo de tar
+  lib/importFiles.ts   clasifica y lee archivos (.znote / .html / .json)
   lib/backup.ts        export/parseo JSON validado
   lib/prefs.ts         preferencias
 scripts/               íconos PWA y chequeo del build offline
@@ -77,6 +81,7 @@ scripts/               íconos PWA y chequeo del build offline
 
 ## Límites conocidos
 
+- Los cuadernos Znote se leen uno por archivo (no se importa un `.znb` comprimido de cuaderno completo).
 - El HTML se importa con heurísticas (sin configuración manual de selectores todavía).
 - Sin sincronización entre dispositivos: el respaldo JSON es el puente.
 - La búsqueda no tolera errores de tipeo (sí prefijos y acentos).

@@ -29,19 +29,32 @@ function collapse(text: string): string {
 }
 
 /** Text of a subtree with <br> and block elements turned into real newlines. */
-function extractLines(root: Element): string {
+export function extractLines(root: Element): string {
   const clone = root.cloneNode(true) as Element
   clone.querySelectorAll('script,style,noscript,template').forEach((node) => node.remove())
   clone.querySelectorAll('br').forEach((node) => node.replaceWith('\n'))
-  clone.querySelectorAll('p,div,li,blockquote,section,article,tr,dd').forEach((node) => node.append('\n'))
+  // Block elements become paragraph breaks on both sides, so text followed by
+  // a nested block never glues onto it. Runs of breaks collapse to one blank line.
+  clone.querySelectorAll('p,div,li,blockquote,section,article,tr,dd').forEach((node) => {
+    node.prepend('\n\n')
+    node.append('\n\n')
+  })
   return collapse(clone.textContent ?? '')
+}
+
+/** Reads a fragment of HTML (a note body, for example) as plain lyric lines. */
+export function htmlToLyrics(html: string): string {
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  doc.querySelectorAll('script,style,noscript,template').forEach((node) => node.remove())
+  const root = doc.body ?? doc.documentElement
+  return root ? extractLines(root) : ''
 }
 
 function textOf(root: Element | null): string {
   return root ? collapse(root.textContent ?? '') : ''
 }
 
-function splitTitleArtist(raw: string): { title: string; artist: string } {
+export function splitTitleArtist(raw: string): { title: string; artist: string } {
   const title = collapse(raw)
   const separators = [' – ', ' — ', ' - ', ' | ', ' por ']
   for (const separator of separators) {

@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MergeResult } from '../lib/db'
 import { parseBackup } from '../lib/backup'
 import { parseSongHtml, type ImportedSong } from '../lib/importHtml'
+import { readImportFile } from '../lib/importFiles'
 import { normalize } from '../lib/normalize'
 import { emptySong, type Song } from '../types'
 import { UploadIcon, XIcon } from './Icons'
@@ -13,24 +14,44 @@ type Props = {
   onClose: () => void
 }
 
-type Candidate = ImportedSong & { include: boolean; duplicate: boolean }
+type Candidate = ImportedSong & { include: boolean; duplicate: boolean; existing?: Song }
 
 const songKey = (title: string, artist: string) => `${normalize(title)}|${normalize(artist)}`
 
 export function ImportDialog({ existing, onImport, onFinish, onClose }: Props) {
   const [candidates, setCandidates] = useState<Candidate[] | null>(null)
-  const [restored, setRestored] = useState<Song[] | null>(null)
-  const [strategy, setStrategy] = useState<string>('')
+  const [strategy, setStrategy] = useState('')
   const [dragOver, setDragOver] = useState(false)
   const [pasted, setPasted] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const folderRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    // Non-standard but widely supported attribute for picking a whole folder.
+    folderRef.current?.setAttribute('webkitdirectory', '')
+  }, [])
 
   const known = useMemo(() => new Set(existing.map((song) => songKey(song.title, song.artist))), [existing])
-  const selectedCount = candidates ? candidates.filter((candidate) => candidate.include).length : (restored?.length ?? 0)
-  const duplicateCount = candidates ? candidates.filter((candidate) => candidate.duplicate).length : 0
+  const selectedCount = candidates?.filter((candidate) => candidate.include).length ?? 0
+  const duplicateCount = candidates?.filter((candidate) => candidate.duplicate).length ?? 0
 
-  const analyze = (text: string) => {
+  const buildCandidates = (lyrics: ImportedSong[], backups: Song[]): Candidate[] => {
+    const seen = new Set(known)
+    const out: Candidate[] = []
+    for (const song of lyrics) {
+      const key = songKey(song.title, song.artist)
+      const duplicate = seen.has(key)
+      seen.add(key)
+      out.push({ ...song, include: !duplicate, duplicate })
+    }
+    for (const song of backups) {
+      out.push({ title: song.title, artist: song.artist, lyrics: song.lyrics, include: true, duplicate: false, existing: song })
+    }
+    return out
+  }
+
+  const analyzeText = (text: string) => {
     setError(null)
     const trimmed = text.trim()
     if (trimmed === '') {
@@ -44,18 +65,12 @@ export function ImportDialog({ existing, onImport, onFinish, onClose }: Props) {
           setError('El backup no tiene letras que se puedan leer.')
           return
         }
-        setRestored(parsed.songs)
-        setCandidates(null)
-        setStrategy(
-          parsed.skipped > 0
-            ? `backup JSON · ${parsed.skipped} ${parsed.skipped === 1 ? 'entrada ilegible' : 'entradas ilegibles'}`
-            : 'backup JSON',
-        )
-        return
+        setStrategy(parsed.skipped > 0 ? `backup JSON · ${parsed.skipped} entradas ilegibles` : 'backup JSON')
+        setCandidates(buildCandidates([], parsed.songs))
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : String(cause))
-        return
       }
+      return
     }
 
     const parsed = parseSongHtml(text)
@@ -63,38 +78,52 @@ export function ImportDialog({ existing, onImport, onFinish, onClose }: Props) {
       setError('No encontré letras en ese HTML. Probá pegando el texto o revisá cómo está armado el archivo.')
       return
     }
-    setRestored(null)
     setStrategy(parsed.strategy)
-    setCandidates(
-      parsed.songs.map((song) => {
-        const duplicate = known.has(songKey(song.title, song.artist))
-        return { ...song, include: !duplicate, duplicate }
-      }),
-    )
+    setCandidates(buildCandidates(parsed.songs, []))
   }
 
-  const readFile = async (file: File) => {
-    try {
-      analyze(await file.text())
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause))
+  const analyzeFiles = async (files: File[]) => {
+    if (files.length === 0) return
+    setBusy(true)
+    setError(null)
+    const lyrics: ImportedSong[] = []
+    const backups: Song[] = []
+    const notes = new Set<string>()
+    const problems: string[] = []
+
+    for (const file of files) {
+      try {
+        const result = await readImportFile(file)
+        notes.add(result.note)
+        if (result.kind === 'backup') backups.push(...result.songs)
+        else lyrics.push(...result.songs)
+      } catch (cause) {
+        problems.push(cause instanceof Error ? cause.message : String(cause))
+      }
     }
+
+    setBusy(false)
+    if (lyrics.length === 0 && backups.length === 0) {
+      setError(problems[0] ?? 'No encontré letras en esos archivos.')
+      return
+    }
+    setStrategy(`${[...notes].join(' + ')} · ${files.length} ${files.length === 1 ? 'archivo' : 'archivos'}`)
+    setCandidates(buildCandidates(lyrics, backups))
+    if (problems.length > 0) setError(`${problems.length} archivo(s) sin letras: ${problems.slice(0, 3).join(' · ')}`)
   }
 
   const runImport = async () => {
-    if (busy) return
+    if (busy || !candidates) return
     setBusy(true)
     setError(null)
     try {
-      if (restored) {
-        const result = await onImport(restored)
-        onFinish(result)
-        return
-      }
-      const chosen = (candidates ?? []).filter((candidate) => candidate.include)
-      const songs = chosen.map((candidate) =>
-        emptySong({ title: candidate.title, artist: candidate.artist, lyrics: candidate.lyrics, tags: [] }),
-      )
+      const songs = candidates
+        .filter((candidate) => candidate.include)
+        .map(
+          (candidate) =>
+            candidate.existing ??
+            emptySong({ title: candidate.title, artist: candidate.artist, lyrics: candidate.lyrics, tags: [] }),
+        )
       const result = songs.length > 0 ? await onImport(songs) : { added: 0, updated: 0, skipped: 0 }
       onFinish(result)
     } catch (cause) {
@@ -120,7 +149,7 @@ export function ImportDialog({ existing, onImport, onFinish, onClose }: Props) {
         </header>
 
         <div className="body">
-          {!candidates && !restored && (
+          {!candidates && (
             <>
               <div
                 className={dragOver ? 'drop over' : 'drop'}
@@ -132,26 +161,43 @@ export function ImportDialog({ existing, onImport, onFinish, onClose }: Props) {
                 onDrop={(event) => {
                   event.preventDefault()
                   setDragOver(false)
-                  const file = event.dataTransfer.files[0]
-                  if (file) void readFile(file)
+                  void analyzeFiles([...event.dataTransfer.files])
                 }}
               >
                 <p style={{ margin: '0 0 10px' }}>
-                  <UploadIcon /> Arrastrá acá tu archivo HTML (o un backup JSON)
+                  <UploadIcon /> Arrastrá tus archivos: cuadernos <strong>Znote</strong> (.znote), HTML o un backup JSON
                 </p>
-                <label className="btn" style={{ display: 'inline-flex', alignItems: 'center' }}>
-                  Elegir archivo
-                  <input
-                    type="file"
-                    accept=".html,.htm,.json,text/html,application/json"
-                    style={{ display: 'none' }}
-                    aria-label="Archivo a importar"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0]
-                      if (file) void readFile(file)
-                    }}
-                  />
-                </label>
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+                  <label className="btn" style={{ display: 'inline-flex', alignItems: 'center' }}>
+                    Elegir archivos
+                    <input
+                      type="file"
+                      multiple
+                      accept=".znote,.znel,.html,.htm,.json,text/html,application/json"
+                      style={{ display: 'none' }}
+                      aria-label="Archivos a importar"
+                      onChange={(event) => {
+                        void analyzeFiles([...(event.target.files ?? [])])
+                      }}
+                    />
+                  </label>
+                  <label className="btn" style={{ display: 'inline-flex', alignItems: 'center' }}>
+                    Elegir carpeta
+                    <input
+                      ref={folderRef}
+                      type="file"
+                      multiple
+                      style={{ display: 'none' }}
+                      aria-label="Carpeta a importar"
+                      onChange={(event) => {
+                        void analyzeFiles([...(event.target.files ?? [])])
+                      }}
+                    />
+                  </label>
+                </div>
+                <p className="hint" style={{ margin: '10px 0 0' }}>
+                  Podés seleccionar los 211 cuadernos de una vez, o la carpeta entera del cuaderno.
+                </p>
               </div>
 
               <div className="field">
@@ -167,52 +213,41 @@ export function ImportDialog({ existing, onImport, onFinish, onClose }: Props) {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <button type="button" className="btn primary" onClick={() => analyze(pasted)} disabled={pasted.trim() === ''}>
+                <button type="button" className="btn primary" onClick={() => analyzeText(pasted)} disabled={pasted.trim() === ''}>
                   Analizar
                 </button>
               </div>
             </>
           )}
 
-          {(candidates || restored) && (
+          {candidates && (
             <>
               <p className="hint" style={{ margin: 0 }}>
                 Detectado: {strategy} · {selectedCount} para importar
                 {duplicateCount > 0 ? ` · ${duplicateCount} ya ${duplicateCount === 1 ? 'está' : 'están'} en la biblioteca` : ''}
               </p>
               <div className="preview-list">
-                {(candidates ?? restored ?? []).map((entry, index) => {
-                  const candidate = candidates?.[index]
-                  const title = entry.title
-                  if (!candidate) {
-                    return (
-                      <div className="preview-row" key={`${title}-${index}`}>
-                        <span className="t">{title}</span>
+                {candidates.map((candidate, index) => (
+                  <label className="preview-row" key={`${candidate.title}-${index}`}>
+                    <input
+                      type="checkbox"
+                      checked={candidate.include}
+                      onChange={(event) =>
+                        setCandidates((current) =>
+                          (current ?? []).map((item, i) => (i === index ? { ...item, include: event.target.checked } : item)),
+                        )
+                      }
+                    />
+                    <span style={{ minWidth: 0 }}>
+                      <span className={candidate.duplicate ? 't detected' : 't'}>{candidate.title}</span>
+                      {candidate.artist && <span className="a"> · {candidate.artist}</span>}
+                      <div className="hint" style={{ marginTop: 2 }}>
+                        {candidate.lyrics.slice(0, 90).replace(/\n/g, ' ⏎ ')}
+                        {candidate.lyrics.length > 90 ? '…' : ''}
                       </div>
-                    )
-                  }
-                  return (
-                    <label className="preview-row" key={`${title}-${index}`}>
-                      <input
-                        type="checkbox"
-                        checked={candidate.include}
-                        onChange={(event) =>
-                          setCandidates((current) =>
-                            (current ?? []).map((item, i) => (i === index ? { ...item, include: event.target.checked } : item)),
-                          )
-                        }
-                      />
-                      <span style={{ minWidth: 0 }}>
-                        <span className={candidate.duplicate ? 't detected' : 't'}>{candidate.title}</span>
-                        {candidate.artist && <span className="a"> · {candidate.artist}</span>}
-                        <div className="hint" style={{ marginTop: 2 }}>
-                          {candidate.lyrics.slice(0, 90).replace(/\n/g, ' ⏎ ')}
-                          {candidate.lyrics.length > 90 ? '…' : ''}
-                        </div>
-                      </span>
-                    </label>
-                  )
-                })}
+                    </span>
+                  </label>
+                ))}
               </div>
             </>
           )}
@@ -221,30 +256,25 @@ export function ImportDialog({ existing, onImport, onFinish, onClose }: Props) {
         </div>
 
         <footer>
-          {(candidates || restored) && (
+          {candidates && (
             <button
               type="button"
               className="btn ghost"
               onClick={() => {
                 setCandidates(null)
-                setRestored(null)
                 setStrategy('')
+                setError(null)
               }}
               disabled={busy}
             >
-              Elegir otro archivo
+              Elegir otros archivos
             </button>
           )}
           <div className="spacer" />
           <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>
             Cancelar
           </button>
-          <button
-            type="button"
-            className="btn primary"
-            onClick={runImport}
-            disabled={busy || selectedCount === 0 || (!candidates && !restored)}
-          >
+          <button type="button" className="btn primary" onClick={runImport} disabled={busy || selectedCount === 0}>
             {busy ? 'Importando…' : `Importar ${selectedCount}`}
           </button>
         </footer>

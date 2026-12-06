@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { openSongStore } from './lib/db'
+import { makeTar } from './testUtils/makeTar'
 import type { Song } from './types'
 
 declare global {
@@ -316,5 +317,38 @@ describe('App', () => {
     await flush()
     expect(container.querySelectorAll('.row')).toHaveLength(3)
     expect(container.textContent).toContain('Restaurada')
+  })
+
+  it('imports a Znote notebook picked with the file selector', async () => {
+    await act(async () => {
+      click(container.querySelector('[aria-label="Importar"]')!)
+    })
+    await flush()
+
+    const note = `<ZNote><ZMeta><ZTitle>Desde Znote</ZTitle></ZMeta>
+<ZContent><![CDATA[<content><div><div>primera estrofa<br/>segunda línea</div><div>otra estrofa</div></div></content>]]></ZContent></ZNote>`
+    const file = new File([makeTar([{ name: 'abc/Note.znel', text: note }])], 'nota.znote')
+    const input = container.querySelector<HTMLInputElement>('[aria-label="Archivos a importar"]')!
+    Object.defineProperty(input, 'files', { value: [file], configurable: true })
+
+    await act(async () => {
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await flush(12)
+
+    expect(container.textContent).toContain('cuaderno Znote')
+    expect(container.querySelectorAll('.preview-row')).toHaveLength(1)
+
+    await act(async () => {
+      click(byText('Importar 1'))
+    })
+    await flush()
+
+    expect(container.querySelectorAll('.row')).toHaveLength(3)
+
+    const store = await openSongStore('letras')
+    const stored = (await store.list()).find((item) => item.title === 'Desde Znote')
+    store.close()
+    expect(stored?.lyrics).toBe('primera estrofa\nsegunda línea\n\notra estrofa')
   })
 })
