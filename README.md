@@ -80,7 +80,8 @@ La interfaz es una sola columna en el teléfono (lista → lector con botón **�
 - En el lector, el control **A− / A+** mueve el tamaño de la letra entre 16 y 40 px y lo recuerda; el número del medio muestra el valor actual.
 - Los diálogos ocupan la pantalla completa con acciones al pie (Cancelar / Guardar a lo ancho), y el footer respeta el área segura.
 - **Nueva, Importar y Exportar viven en una barra inferior** que se apoya en el borde de la pantalla: el relleno inferior es `max(8px, env(safe-area-inset-bottom))`, así en un iPhone con indicador de inicio los botones quedan justo arriba del gesto y la barra cubre el área segura con su propio fondo. Los controles del lector (volver, A−/A+, editar) también están abajo.
-- **El botón de tema está dentro del buscador**, en el lugar donde antes iba la lupa: un toque cambia claro/oscuro sin gastar espacio de la barra.
+- **El buscador está abajo**, en un dock junto a las acciones: se llega con el pulgar sin estirar la mano. El botón de tema quedó arriba, en el encabezado.
+- Con el teclado abierto el layout se encoge (`--kb` medido con `visualViewport`), así el campo no queda tapado y la lista se sigue viendo arriba.
 
 ## Atajos
 
