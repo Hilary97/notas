@@ -86,6 +86,10 @@ describe('search', () => {
     expect(hits.map((h) => h.song.id)).not.toContain('corazon')
   })
 
+  it('prefers the whole word over a longer word that starts the same', () => {
+    expect(search(index, 'mar').map((h) => h.song.id).sort()).toEqual(['otra', 'tercera'])
+  })
+
   it('matches the last word as a prefix while typing', () => {
     const hits = search(index, 'marc')
     expect(hits.map((h) => h.song.id)).toEqual(['corazon'])
@@ -104,7 +108,7 @@ describe('search', () => {
 
   it('ranks a title match above a lyric match', () => {
     const hits = search(index, 'luna')
-    expect(hits[0]!.song.title).toBe('Otra Canción'.replace('Otra Canción', 'Corazón de Luna'))
+    expect(hits[0]!.song.title).toBe('Corazón de Luna')
   })
 
   it('falls back to partial matches when no song has every word', () => {
