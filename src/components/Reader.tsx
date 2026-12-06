@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { Song } from '../types'
 import { Highlighted } from './Highlighted'
 import { MAX_FONT_SIZE, MIN_FONT_SIZE } from '../lib/prefs'
@@ -13,6 +14,14 @@ type Props = {
 }
 
 export function Reader({ song, terms, fontSize, onFontSize, onEdit, onBack }: Props) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    // The pane is reused across songs, so a lyric opened after a long one would
+    // otherwise start wherever the previous reading stopped.
+    if (scrollRef.current) scrollRef.current.scrollTop = 0
+  }, [song.id])
+
   return (
     <>
       <div className="reader-bar">
@@ -54,7 +63,7 @@ export function Reader({ song, terms, fontSize, onFontSize, onEdit, onBack }: Pr
         )}
       </div>
 
-      <div className="reader-scroll">
+      <div className="reader-scroll" ref={scrollRef}>
         <article className="reader">
           <h1>
             <Highlighted text={song.title} terms={terms} />

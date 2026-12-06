@@ -126,6 +126,26 @@ describe('App', () => {
     expect(container.querySelector('.reader pre')?.textContent).toContain('la luna llena sobre el mar')
   })
 
+  it('opens another lyric at the top of the scroll', async () => {
+    const rows = () => container.querySelectorAll('.row')
+    const scroller = () => container.querySelector<HTMLElement>('.reader-scroll')!
+
+    await act(async () => {
+      click(rows()[0]!)
+    })
+    scroller().scrollTop = 420
+
+    await act(async () => {
+      click(container.querySelector('[aria-label="Volver a la lista"]')!)
+    })
+    await act(async () => {
+      click(rows()[1]!)
+    })
+
+    expect(container.querySelector('.reader h1')?.textContent).toBe('Corazón de Luna')
+    expect(scroller().scrollTop).toBe(0)
+  })
+
   it('shows an empty state that explains the search', async () => {
     const input = container.querySelector<HTMLInputElement>('.search input')!
     await act(async () => {
