@@ -69,6 +69,15 @@ body {
   overscroll-behavior-y: none;
 }
 
+/* Installed app: there is no browser chrome to collapse, so the layout viewport
+   is the whole screen and the app has to reach its edge. dvh stops short of the
+   home indicator there, which left a dead strip under the action bar. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  body {
+    height: 100%;
+  }
+}
+
 button,
 input,
 textarea,
@@ -195,7 +204,7 @@ button {
   gap: 8px;
   /* The bar's own background reaches the screen edge, but its buttons stop above
      the home gesture: the safe area is the strip the system reserves for it. */
-  padding: 8px calc(10px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(10px + var(--safe-left));
+  padding: 8px calc(10px + var(--safe-right)) calc(2px + var(--safe-bottom)) calc(10px + var(--safe-left));
   border-top: 1px solid var(--line);
   background: var(--bg-elev);
 }
@@ -246,9 +255,10 @@ button {
 /* Phones: the field, its clear button and the bars sit in the thumb zone, and the
    field climbs to the top once the keyboard is up so the results keep the room. */
 @media (max-width: 820px) {
-  /* Lay out only the visible viewport so nothing ends up under the keyboard. */
+  /* Lay out only the visible viewport so nothing ends up under the keyboard.
+     Percentages follow body, which knows whether the app is installed. */
   .app {
-    height: calc(100dvh - var(--kb, 0px));
+    height: calc(100% - var(--kb, 0px));
   }
 
   /* Bottom dock: the field right above the action bar, both within thumb reach
