@@ -136,8 +136,7 @@ button {
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
-  padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) 8px calc(12px + var(--safe-left));
+  padding: calc(10px + var(--safe-top)) calc(12px + var(--safe-right)) 0 calc(14px + var(--safe-left));
 }
 
 .brand {
@@ -184,29 +183,61 @@ button {
   }
 }
 
-.icon-btn.primary {
-  color: #fff;
+/* ---------- bottom action bar (thumb reach) ---------- */
+
+.action-bar {
+  display: flex;
+  gap: 6px;
+  padding: 8px calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+  border-top: 1px solid var(--line);
+  background: var(--bg-elev);
+}
+
+.action {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 54px;
+  padding: 6px 2px;
+  border-radius: 12px;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  font-weight: 520;
+  letter-spacing: 0.01em;
+  transition: background 0.12s, color 0.12s;
+}
+
+.action span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.action:active {
+  background: var(--bg-elev-2);
+  color: var(--text);
+}
+
+.action.primary {
+  flex-grow: 1.15;
   background: var(--accent);
-  border-color: transparent;
-  padding: 0 14px;
-  font-weight: 550;
+  color: #fff;
 }
 
 @media (hover: hover) {
-  .icon-btn.primary:hover {
-    filter: brightness(1.08);
+  .action:hover {
+    background: var(--bg-elev-2);
+    color: var(--text);
   }
-}
 
-.icon-btn.danger:hover {
-  color: var(--danger);
-  border-color: var(--danger);
-}
-
-/* On the narrowest phones the "Nueva" label gives way to the icon. */
-@media (max-width: 359px) {
-  .icon-btn.primary .label {
-    display: none;
+  .action.primary:hover {
+    background: var(--accent);
+    filter: brightness(1.08);
   }
 }
 
@@ -404,12 +435,12 @@ mark {
 /* ---------- reader ---------- */
 
 .reader-bar {
+  order: 2;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px calc(10px + var(--safe-right)) 6px calc(8px + var(--safe-left));
-  padding-top: calc(6px + var(--safe-top));
-  border-bottom: 1px solid var(--line);
+  padding: 6px calc(10px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(8px + var(--safe-left));
+  border-top: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(8px);
   min-height: 56px;
@@ -431,12 +462,13 @@ mark {
 }
 
 .reader-scroll {
+  order: 1;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  padding: 24px calc(18px + var(--safe-right)) calc(30vh + var(--safe-bottom)) calc(18px + var(--safe-left));
+  padding: calc(20px + var(--safe-top)) calc(18px + var(--safe-right)) 28px calc(18px + var(--safe-left));
 }
 
 .reader {

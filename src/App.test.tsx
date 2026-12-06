@@ -463,4 +463,13 @@ describe('App', () => {
     const smaller = container.querySelector<HTMLButtonElement>('[aria-label="Texto más chico"]')!
     expect(smaller.disabled).toBe(false)
   })
+
+  it('keeps the main actions in a bottom bar for the thumb', () => {
+    const bar = container.querySelector('.action-bar')
+    expect(bar).not.toBeNull()
+    const labels = [...bar!.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'))
+    expect(labels).toEqual(['Nueva letra', 'Importar', 'Exportar', 'Cambiar tema'])
+    // The header no longer holds action buttons.
+    expect(container.querySelectorAll('.sidebar-head button')).toHaveLength(0)
+  })
 })

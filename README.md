@@ -70,6 +70,7 @@ La interfaz es una sola columna en el teléfono (lista → lector con botón **�
 - El buscador y los campos usan 16 px de tipografía: iOS no hace zoom al enfocar.
 - En el lector, el control **A− / A+** mueve el tamaño de la letra entre 16 y 40 px y lo recuerda; el número del medio muestra el valor actual.
 - Los diálogos ocupan la pantalla completa con acciones al pie (Cancelar / Guardar a lo ancho), y el footer respeta el área segura.
+- **Nueva, Importar, Exportar y Tema viven en una barra inferior**, y los controles del lector (volver, A−/A+, editar) también: todo queda en la zona del pulgar.
 
 ## Atajos
 

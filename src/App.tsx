@@ -166,35 +166,6 @@ export default function App() {
           <div className="brand">
             Letras <small>{songs ? songs.length : '–'}</small>
           </div>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => setPrefs((current) => ({ ...current, theme: current.theme === 'dark' ? 'light' : 'dark' }))}
-            title="Cambiar tema"
-            aria-label="Cambiar tema"
-          >
-            <ThemeIcon />
-          </button>
-          <button type="button" className="icon-btn" onClick={exportBackup} title="Exportar copia de seguridad" aria-label="Exportar">
-            <DownloadIcon />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => setImportOpen(true)}
-            title="Importar HTML o un backup JSON"
-            aria-label="Importar"
-          >
-            <UploadIcon />
-          </button>
-          <button
-            type="button"
-            className="icon-btn primary"
-            onClick={() => setEditor({ song: null })}
-            title="Nueva letra (n)"
-          >
-            <PlusIcon /> <span className="label">Nueva</span>
-          </button>
         </div>
 
         <div className="search">
@@ -250,6 +221,35 @@ export default function App() {
           activeTags={tagFilter ? [tagFilter] : []}
           onSelect={select}
         />
+
+        <nav className="action-bar" aria-label="Acciones">
+          <button
+            type="button"
+            className="action primary"
+            onClick={() => setEditor({ song: null })}
+            aria-label="Nueva letra"
+          >
+            <PlusIcon size={20} />
+            <span>Nueva</span>
+          </button>
+          <button type="button" className="action" onClick={() => setImportOpen(true)} aria-label="Importar">
+            <UploadIcon size={20} />
+            <span>Importar</span>
+          </button>
+          <button type="button" className="action" onClick={exportBackup} aria-label="Exportar">
+            <DownloadIcon size={20} />
+            <span>Exportar</span>
+          </button>
+          <button
+            type="button"
+            className="action"
+            onClick={() => setPrefs((current) => ({ ...current, theme: current.theme === 'dark' ? 'light' : 'dark' }))}
+            aria-label="Cambiar tema"
+          >
+            <ThemeIcon size={20} />
+            <span>Tema</span>
+          </button>
+        </nav>
       </aside>
 
       <section className="main">
