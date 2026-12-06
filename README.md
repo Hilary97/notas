@@ -1,5 +1,7 @@
 # Letras
 
+**En vivo**: https://notas-five-omega.vercel.app · **Repo**: https://github.com/Hilary97/notas
+
 Cancionero personal que funciona **sin conexión a internet**. Las letras viven en tu dispositivo (IndexedDB), se leen con un lector cómodo y se buscan al instante por cualquier palabra.
 
 ## Arrancar
