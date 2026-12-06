@@ -32,7 +32,11 @@ Botón **Importar** (o arrastrá los archivos). Acepta:
 - **HTML**: detecta contenedores de canción (`div.song`, `.cancion`, `.letra`, `[data-song]`…), títulos con su letra debajo, bloques `<pre>` y páginas de una sola letra.
 - **Backup JSON**: restaura una exportación previa (merge por `id`, gana la copia más nueva).
 
-Siempre muestra una vista previa antes de guardar y marca lo que ya tenés (comparando título + artista), con lo duplicado desmarcado. Si tu HTML no entra en esos moldes, pegá el contenido en el cuadro de texto del diálogo.
+Siempre muestra una vista previa antes de guardar y marca lo que ya tenés, con lo duplicado desmarcado. Si tu HTML no entra en esos moldes, pegá el contenido en el cuadro de texto del diálogo.
+
+### Etiqueta de cuaderno
+
+Cuando seleccionás una carpeta, el importador lee el `meta.json` de cada cuaderno y etiqueta cada letra con su nombre (`Misa`, `Mis Melodias`). Si elegís archivos sueltos sin su carpeta, el campo **Etiqueta de cuaderno** del diálogo se aplica a todas las letras que no tengan una detectada.
 
 ## Buscador
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MergeResult } from '../lib/db'
 import { parseBackup } from '../lib/backup'
 import { parseSongHtml, type ImportedSong } from '../lib/importHtml'
-import { readImportFile } from '../lib/importFiles'
+import { readImportFiles, type TaggedLyrics } from '../lib/importFiles'
 import { normalize } from '../lib/normalize'
 import { emptySong, type Song } from '../types'
 import { UploadIcon, XIcon } from './Icons'
@@ -14,7 +14,13 @@ type Props = {
   onClose: () => void
 }
 
-type Candidate = ImportedSong & { include: boolean; duplicate: boolean; existing?: Song }
+type Candidate = ImportedSong & {
+  include: boolean
+  duplicate: boolean
+  duplicateNote?: string
+  tag?: string
+  existing?: Song
+}
 
 const songKey = (title: string, artist: string) => `${normalize(title)}|${normalize(artist)}`
 
@@ -25,6 +31,7 @@ export function ImportDialog({ existing, onImport, onFinish, onClose }: Props) {
   const [pasted, setPasted] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [manualTag, setManualTag] = useState('')
   const folderRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -36,14 +43,14 @@ export function ImportDialog({ existing, onImport, onFinish, onClose }: Props) {
   const selectedCount = candidates?.filter((candidate) => candidate.include).length ?? 0
   const duplicateCount = candidates?.filter((candidate) => candidate.duplicate).length ?? 0
 
-  const buildCandidates = (lyrics: ImportedSong[], backups: Song[]): Candidate[] => {
+  const buildCandidates = (lyrics: TaggedLyrics[], backups: Song[]): Candidate[] => {
     const seen = new Set(known)
     const out: Candidate[] = []
     for (const song of lyrics) {
       const key = songKey(song.title, song.artist)
       const duplicate = seen.has(key)
       seen.add(key)
-      out.push({ ...song, include: !duplicate, duplicate })
+      out.push({ ...song, include: !duplicate, duplicate, duplicateNote: duplicate ? 'ya está en la biblioteca' : undefined })
     }
     for (const song of backups) {
       out.push({ title: song.title, artist: song.artist, lyrics: song.lyrics, include: true, duplicate: false, existing: song })
@@ -86,30 +93,23 @@ export function ImportDialog({ existing, onImport, onFinish, onClose }: Props) {
     if (files.length === 0) return
     setBusy(true)
     setError(null)
-    const lyrics: ImportedSong[] = []
-    const backups: Song[] = []
-    const notes = new Set<string>()
-    const problems: string[] = []
 
-    for (const file of files) {
-      try {
-        const result = await readImportFile(file)
-        notes.add(result.note)
-        if (result.kind === 'backup') backups.push(...result.songs)
-        else lyrics.push(...result.songs)
-      } catch (cause) {
-        problems.push(cause instanceof Error ? cause.message : String(cause))
-      }
-    }
-
+    const result = await readImportFiles(files)
     setBusy(false)
-    if (lyrics.length === 0 && backups.length === 0) {
-      setError(problems[0] ?? 'No encontré letras en esos archivos.')
+
+    if (result.lyrics.length === 0 && result.backups.length === 0) {
+      setError(result.problems[0] ?? 'No encontré letras en esos archivos.')
       return
     }
-    setStrategy(`${[...notes].join(' + ')} · ${files.length} ${files.length === 1 ? 'archivo' : 'archivos'}`)
-    setCandidates(buildCandidates(lyrics, backups))
-    if (problems.length > 0) setError(`${problems.length} archivo(s) sin letras: ${problems.slice(0, 3).join(' · ')}`)
+
+    const parts = [result.notes.join(' + '), `${files.length} ${files.length === 1 ? 'archivo' : 'archivos'}`]
+    if (result.notebooks.length > 0) parts.push(`cuadernos: ${result.notebooks.join(', ')}`)
+    setStrategy(parts.join(' · '))
+    setCandidates(buildCandidates(result.lyrics, result.backups))
+    if (result.notebooks.length === 1) setManualTag(result.notebooks[0]!)
+    if (result.problems.length > 0) {
+      setError(`${result.problems.length} archivo(s) sin letras: ${result.problems.slice(0, 3).join(' · ')}`)
+    }
   }
 
   const runImport = async () => {
@@ -117,13 +117,17 @@ export function ImportDialog({ existing, onImport, onFinish, onClose }: Props) {
     setBusy(true)
     setError(null)
     try {
+      const fallbackTags = manualTag
+        .split(',')
+        .map((tag) => tag.trim())
+        .filter(Boolean)
       const songs = candidates
         .filter((candidate) => candidate.include)
-        .map(
-          (candidate) =>
-            candidate.existing ??
-            emptySong({ title: candidate.title, artist: candidate.artist, lyrics: candidate.lyrics, tags: [] }),
-        )
+        .map((candidate) => {
+          if (candidate.existing) return candidate.existing
+          const tags = candidate.tag ? [candidate.tag] : fallbackTags
+          return emptySong({ title: candidate.title, artist: candidate.artist, lyrics: candidate.lyrics, tags })
+        })
       const result = songs.length > 0 ? await onImport(songs) : { added: 0, updated: 0, skipped: 0 }
       onFinish(result)
     } catch (cause) {
@@ -226,6 +230,15 @@ export function ImportDialog({ existing, onImport, onFinish, onClose }: Props) {
                 Detectado: {strategy} · {selectedCount} para importar
                 {duplicateCount > 0 ? ` · ${duplicateCount} ya ${duplicateCount === 1 ? 'está' : 'están'} en la biblioteca` : ''}
               </p>
+              <div className="field">
+                <label htmlFor="import-tag">Etiqueta de cuaderno</label>
+                <input
+                  id="import-tag"
+                  value={manualTag}
+                  onChange={(event) => setManualTag(event.target.value)}
+                  placeholder="Misa, Mis Melodias…  (se aplica a las letras sin cuaderno detectado)"
+                />
+              </div>
               <div className="preview-list">
                 {candidates.map((candidate, index) => (
                   <label className="preview-row" key={`${candidate.title}-${index}`}>
@@ -241,6 +254,10 @@ export function ImportDialog({ existing, onImport, onFinish, onClose }: Props) {
                     <span style={{ minWidth: 0 }}>
                       <span className={candidate.duplicate ? 't detected' : 't'}>{candidate.title}</span>
                       {candidate.artist && <span className="a"> · {candidate.artist}</span>}
+                      {candidate.tag && <span className="chip" style={{ marginLeft: 6 }}>{candidate.tag}</span>}
+                      {candidate.duplicate && candidate.duplicateNote && (
+                        <div className="hint" style={{ color: 'var(--danger)' }}>{candidate.duplicateNote}</div>
+                      )}
                       <div className="hint" style={{ marginTop: 2 }}>
                         {candidate.lyrics.slice(0, 90).replace(/\n/g, ' ⏎ ')}
                         {candidate.lyrics.length > 90 ? '…' : ''}

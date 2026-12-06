@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readImportFile } from './importFiles'
+import { readImportFile, readImportFiles } from './importFiles'
 import { makeTar } from '../testUtils/makeTar'
 
 const NOTE = `<ZNote><ZMeta><ZTitle>Gabino</ZTitle></ZMeta>
@@ -43,5 +43,76 @@ describe('readImportFile', () => {
     await expect(readImportFile(new File([makeTar([{ name: 'x.txt', text: 'nada' }])], 'roto.znote'))).rejects.toThrow(
       /roto\.znote/,
     )
+  })
+})
+
+describe('readImportFiles', () => {
+  const note = (title: string, lyrics = 'línea uno\nlínea dos') =>
+    makeTar([
+      {
+        name: 'abc/Note.znel',
+        text: `<ZNote><ZMeta><ZTitle>${title}</ZTitle></ZMeta><ZContent><![CDATA[<content><div>${lyrics.replace(/\n/g, '<br/>')}</div></content>]]></ZContent></ZNote>`,
+      },
+    ])
+
+  const withPath = (file: File, path: string) => {
+    Object.defineProperty(file, 'webkitRelativePath', { value: path, configurable: true })
+    return file
+  }
+
+  it('tags every lyric with its notebook name taken from meta.json', async () => {
+    const meta = new File(
+      [JSON.stringify({ data_type: 'NOTEBOOK', name: 'Mis Melodias', notebook_id: 'nb191' })],
+      'meta.json',
+    )
+    const files = [
+      withPath(meta, 'export/nb191/meta.json'),
+      withPath(new File([note('Tema Uno')], 'a.znote'), 'export/nb191/a.znote'),
+      withPath(new File([note('Tema Dos')], 'b.znote'), 'export/nb191/b.znote'),
+    ]
+
+    const result = await readImportFiles(files)
+    expect(result.notebooks).toEqual(['Mis Melodias'])
+    expect(result.problems).toEqual([])
+    expect(result.lyrics.map((song) => [song.title, song.tag])).toEqual([
+      ['Tema Uno', 'Mis Melodias'],
+      ['Tema Dos', 'Mis Melodias'],
+    ])
+  })
+
+  it('assigns each note the notebook folder it lives in', async () => {
+    const meta = (name: string) => new File([JSON.stringify({ data_type: 'NOTEBOOK', name })], 'meta.json')
+    const files = [
+      withPath(meta('Misa'), 'export/nb20/meta.json'),
+      withPath(meta('Mis Melodias'), 'export/nb191/meta.json'),
+      withPath(new File([note('Cordero')], 'c.znote'), 'export/nb20/c.znote'),
+      withPath(new File([note('Señor')], 's.znote'), 'export/nb191/s.znote'),
+    ]
+
+    const result = await readImportFiles(files)
+    expect(result.lyrics.map((song) => song.tag)).toEqual(['Misa', 'Mis Melodias'])
+  })
+
+  it('does not treat a notebook meta.json as a broken backup', async () => {
+    const meta = withPath(new File([JSON.stringify({ data_type: 'NOTEBOOK', name: 'Misa' })], 'meta.json'), 'x/meta.json')
+    const result = await readImportFiles([meta])
+    expect(result.problems).toEqual([])
+    expect(result.lyrics).toEqual([])
+    expect(result.backups).toEqual([])
+  })
+
+  it('leaves lyrics untagged when the files come without their folder', async () => {
+    const result = await readImportFiles([new File([note('Suelta')], 'suelta.znote')])
+    expect(result.lyrics[0]!.tag).toBeUndefined()
+  })
+
+  it('collects the files that could not be read without failing the batch', async () => {
+    const result = await readImportFiles([
+      new File([note('Buena')], 'buena.znote'),
+      new File(['<html><body></body></html>'], 'rota.html'),
+    ])
+    expect(result.lyrics).toHaveLength(1)
+    expect(result.problems).toHaveLength(1)
+    expect(result.problems[0]).toMatch(/rota\.html/)
   })
 })

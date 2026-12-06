@@ -26,6 +26,12 @@ S6. Decisiones del dueño (respuestas del 2026-05-xx):
     - Persistencia: «IndexedDB + export/import JSON».
     - Fuente HTML: el usuario indicó `~/Downloads`; allí no hay ningún `.html`, la ruta exacta queda pendiente.
 
+S7. «si etiqetar por cuadernos»
+    — Al importar cuadernos, cada letra queda etiquetada con el nombre del cuaderno (`Misa`, `Mis Melodias`), detectado desde `meta.json` del cuaderno, sin duplicar etiquetas existentes.
+
+S8. «y detectar los duplicados»
+    — Además de título+artista, detectar duplicados por contenido: letras idénticas o casi idénticas (aunque el título cambie), tanto contra la biblioteca como entre los archivos del mismo lote.
+
 ## Tasks
 
 | ID | Spec | Ruta | Qué entrega | Commit |
@@ -37,6 +43,8 @@ S6. Decisiones del dueño (respuestas del 2026-05-xx):
 | T5 | S5 | inline | Editor de letras (alta/edición/borrado) + preferencias persistidas | `148d0f6` |
 | T6 | S2 | inline | Importador HTML con preview, dedupe e inserción masiva | `f55c5e8` |
 | T7 | S4 | inline | Verificación offline (build + preview sin red), README | `4052344` |
+| T9 | S7 | inline | Etiqueta de cuaderno en el importador (meta.json + carpeta relativa) | (ver L9) |
+| T10 | S8 | worker | `lib/duplicates.ts`: duplicados por título, letra idéntica y letra casi idéntica + índice y presupuesto de performance | (ver L9) |
 | T8 | S2 | inline | Importador real: Znote (.znote = tar + Note.znel con HTML en CDATA), lectura de archivo, carpeta y multi-archivo | (ver L7) |
 
 ## Log
@@ -57,3 +65,5 @@ L5. Pendiente único: la ruta real del HTML del dueño (`~/Downloads` no contien
 
 L6. Evidencia: el «archivo HTML» resultado ser una exportación de Znote. `~/Downloads/718019083/` contiene 2 cuadernos (`Misa` 20 notas, `Mis Melodias` 191 notas); cada `*.znote` es un tar con un `Note.znel` (XML) cuyo `<ZContent><![CDATA[…]]>` trae el cuerpo en HTML. Verificado contra las 211 notas reales: 211/211 leídas, sin fugas de HTML en las letras, y el buscador devuelve los temas correctos («piedad» → 5, «ternura» → Madre Eres Ternura, «gabino» → Gabino…).
 L7. Evidencia T8: `npx tsc --noEmit` limpio; `npx vitest run` → 8 archivos, 71 tests verdes (znote 8, importFiles 5, App 13 incluyendo la importación de un `.znote` por el selector de archivos); `npm run build` + `node scripts/check-offline.mjs` ✓.
+
+L8. «si etiqetar por cuadernos y detectar los duplicados»

@@ -351,4 +351,38 @@ describe('App', () => {
     store.close()
     expect(stored?.lyrics).toBe('primera estrofa\nsegunda línea\n\notra estrofa')
   })
+
+  it('tags imported lyrics with the notebook they came from', async () => {
+    await act(async () => {
+      click(container.querySelector('[aria-label="Importar"]')!)
+    })
+    await flush()
+
+    const note = `<ZNote><ZMeta><ZTitle>Desde El Cuaderno</ZTitle></ZMeta>
+<ZContent><![CDATA[<content><div>letra del cuaderno</div></content>]]></ZContent></ZNote>`
+    const meta = new File([JSON.stringify({ data_type: 'NOTEBOOK', name: 'Misa' })], 'meta.json')
+    const znote = new File([makeTar([{ name: 'abc/Note.znel', text: note }])], 'nota.znote')
+    Object.defineProperty(meta, 'webkitRelativePath', { value: 'export/nb20/meta.json', configurable: true })
+    Object.defineProperty(znote, 'webkitRelativePath', { value: 'export/nb20/nota.znote', configurable: true })
+
+    const input = container.querySelector<HTMLInputElement>('[aria-label="Archivos a importar"]')!
+    Object.defineProperty(input, 'files', { value: [meta, znote], configurable: true })
+    await act(async () => {
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await flush(12)
+
+    expect(container.textContent).toContain('cuadernos: Misa')
+    expect(container.querySelector('.preview-row .chip')?.textContent).toBe('Misa')
+
+    await act(async () => {
+      click(byText('Importar 1'))
+    })
+    await flush()
+
+    const store = await openSongStore('letras')
+    const stored = (await store.list()).find((item) => item.title === 'Desde El Cuaderno')
+    store.close()
+    expect(stored?.tags).toEqual(['Misa'])
+  })
 })
