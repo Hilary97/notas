@@ -507,7 +507,8 @@ mark {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px calc(10px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(8px + var(--safe-left));
+  /* Same rule as the library bar: as low as the home gesture allows. */
+  padding: 6px calc(10px + var(--safe-right)) max(4px, calc(var(--safe-bottom) - 24px)) calc(8px + var(--safe-left));
   border-top: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(8px);
@@ -613,11 +614,11 @@ mark {
 }
 
 .font-control button {
-  height: 44px;
-  min-width: 48px;
-  border-radius: 11px;
+  height: 48px;
+  min-width: 52px;
+  border-radius: 12px;
   color: var(--text-dim);
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 560;
   font-variant-numeric: tabular-nums;
 }
@@ -638,9 +639,9 @@ mark {
 }
 
 .font-control .font-value {
-  min-width: 34px;
+  min-width: 36px;
   text-align: center;
-  font-size: 13.5px;
+  font-size: 14px;
   color: var(--text-faint);
   font-variant-numeric: tabular-nums;
 }
@@ -648,9 +649,9 @@ mark {
 /* Smaller steppers only where there is a mouse; touch keeps 44px targets. */
 @media (min-width: 821px) and (pointer: fine) {
   .font-control button {
-    height: 38px;
-    min-width: 42px;
-    font-size: 16px;
+    height: 40px;
+    min-width: 46px;
+    font-size: 17px;
   }
 
   .font-control {
