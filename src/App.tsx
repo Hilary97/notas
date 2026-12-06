@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { DownloadIcon, PlusIcon, SearchIcon, ThemeIcon, XIcon } from './components/Icons'
+import { DownloadIcon, PlusIcon, SearchIcon, ThemeIcon, UploadIcon, XIcon } from './components/Icons'
 import { Editor } from './components/Editor'
+import { ImportDialog } from './components/ImportDialog'
 import { Reader } from './components/Reader'
 import { SongList } from './components/SongList'
 import { useSongs } from './hooks/useSongs'
@@ -14,13 +15,14 @@ type MobileView = 'list' | 'reader'
 type EditorState = { song: Song | null } | null
 
 export default function App() {
-  const { songs, error, saveSong, deleteSong } = useSongs()
+  const { songs, error, saveSong, deleteSong, mergeSongs } = useSongs()
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs)
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(prefs.lastSongId)
   const [tagFilter, setTagFilter] = useState<string | null>(null)
   const [mobileView, setMobileView] = useState<MobileView>('list')
   const [editor, setEditor] = useState<EditorState>(null)
+  const [importOpen, setImportOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -178,6 +180,15 @@ export default function App() {
           </button>
           <button
             type="button"
+            className="icon-btn"
+            onClick={() => setImportOpen(true)}
+            title="Importar HTML o un backup JSON"
+            aria-label="Importar"
+          >
+            <UploadIcon />
+          </button>
+          <button
+            type="button"
             className="icon-btn primary"
             onClick={() => setEditor({ song: null })}
             title="Nueva letra (n)"
@@ -269,6 +280,23 @@ export default function App() {
         )}
         {toast && <div className="toast">{toast}</div>}
       </section>
+
+      {importOpen && (
+        <ImportDialog
+          existing={songs ?? []}
+          onImport={mergeSongs}
+          onFinish={(result) => {
+            setImportOpen(false)
+            const total = result.added + result.updated
+            setToast(
+              total === 0
+                ? 'No había nada nuevo para importar'
+                : `${total} ${total === 1 ? 'letra importada' : 'letras importadas'}`,
+            )
+          }}
+          onClose={() => setImportOpen(false)}
+        />
+      )}
 
       {editor && (
         <Editor

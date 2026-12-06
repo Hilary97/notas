@@ -257,4 +257,64 @@ describe('App', () => {
     })
     expect(document.activeElement).toBe(input)
   })
+
+  it('imports lyrics from pasted HTML after showing a preview', async () => {
+    await act(async () => {
+      click(container.querySelector('[aria-label="Importar"]')!)
+    })
+    await flush()
+
+    const html = '<html><body><div class="song"><h2>Nueva Del Archivo</h2><p class="artist">Autor</p><pre>canta el río</pre></div></body></html>'
+    await act(async () => {
+      typeInto(container.querySelector<HTMLTextAreaElement>('#paste-source')!, html)
+    })
+    await act(async () => {
+      click(byText('Analizar'))
+    })
+    await flush()
+
+    expect(container.querySelectorAll('.preview-row')).toHaveLength(1)
+    expect(container.textContent).toContain('Nueva Del Archivo')
+    expect(container.textContent).toContain('1 para importar')
+
+    await act(async () => {
+      click(byText('Importar 1'))
+    })
+    await flush()
+
+    expect(container.querySelector('[role="dialog"]')).toBeNull()
+    expect(container.querySelectorAll('.row')).toHaveLength(3)
+
+    const store = await openSongStore('letras')
+    expect((await store.list()).some((item) => item.title === 'Nueva Del Archivo')).toBe(true)
+    store.close()
+  })
+
+  it('restores a JSON backup pasted into the importer', async () => {
+    await act(async () => {
+      click(container.querySelector('[aria-label="Importar"]')!)
+    })
+    await flush()
+
+    const backup = JSON.stringify({
+      app: 'letras',
+      version: 1,
+      songs: [song({ id: 'restaurada', title: 'Restaurada', lyrics: 'vuelve del backup', updatedAt: 9 })],
+    })
+    await act(async () => {
+      typeInto(container.querySelector<HTMLTextAreaElement>('#paste-source')!, backup)
+    })
+    await act(async () => {
+      click(byText('Analizar'))
+    })
+    await flush()
+    expect(container.textContent).toContain('backup JSON')
+
+    await act(async () => {
+      click(byText('Importar 1'))
+    })
+    await flush()
+    expect(container.querySelectorAll('.row')).toHaveLength(3)
+    expect(container.textContent).toContain('Restaurada')
+  })
 })
