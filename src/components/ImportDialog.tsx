@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { MergeResult } from '../lib/db'
 import { parseBackup } from '../lib/backup'
 import { parseSongHtml, type ImportedSong } from '../lib/importHtml'
 import { readImportFiles, type TaggedLyrics } from '../lib/importFiles'
-import { normalize } from '../lib/normalize'
+import { addToDuplicateIndex, buildDuplicateIndex, findDuplicate, type DuplicateMatch } from '../lib/duplicates'
 import { emptySong, type Song } from '../types'
 import { UploadIcon, XIcon } from './Icons'
 
@@ -22,7 +22,11 @@ type Candidate = ImportedSong & {
   existing?: Song
 }
 
-const songKey = (title: string, artist: string) => `${normalize(title)}|${normalize(artist)}`
+function duplicateLabel(match: DuplicateMatch): string {
+  if (match.reason === 'title') return `ya está: “${match.song.title}”`
+  if (match.reason === 'lyrics') return `misma letra que “${match.song.title}”`
+  return `muy parecida a “${match.song.title}” (${Math.round(match.score * 100)}% igual)`
+}
 
 export function ImportDialog({ existing, onImport, onFinish, onClose }: Props) {
   const [candidates, setCandidates] = useState<Candidate[] | null>(null)
@@ -39,18 +43,19 @@ export function ImportDialog({ existing, onImport, onFinish, onClose }: Props) {
     folderRef.current?.setAttribute('webkitdirectory', '')
   }, [])
 
-  const known = useMemo(() => new Set(existing.map((song) => songKey(song.title, song.artist))), [existing])
   const selectedCount = candidates?.filter((candidate) => candidate.include).length ?? 0
   const duplicateCount = candidates?.filter((candidate) => candidate.duplicate).length ?? 0
 
   const buildCandidates = (lyrics: TaggedLyrics[], backups: Song[]): Candidate[] => {
-    const seen = new Set(known)
+    // One index for this review: it grows as candidates are accepted, so a
+    // note that appears twice in the same selection is caught too.
+    const index = buildDuplicateIndex(existing)
     const out: Candidate[] = []
     for (const song of lyrics) {
-      const key = songKey(song.title, song.artist)
-      const duplicate = seen.has(key)
-      seen.add(key)
-      out.push({ ...song, include: !duplicate, duplicate, duplicateNote: duplicate ? 'ya está en la biblioteca' : undefined })
+      const match = findDuplicate(index, song)
+      const accepted = !match
+      if (accepted) addToDuplicateIndex(index, emptySong({ title: song.title, artist: song.artist, lyrics: song.lyrics, tags: [] }))
+      out.push({ ...song, include: accepted, duplicate: !accepted, duplicateNote: match ? duplicateLabel(match) : undefined })
     }
     for (const song of backups) {
       out.push({ title: song.title, artist: song.artist, lyrics: song.lyrics, include: true, duplicate: false, existing: song })

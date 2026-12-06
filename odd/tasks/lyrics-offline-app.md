@@ -43,8 +43,8 @@ S8. «y detectar los duplicados»
 | T5 | S5 | inline | Editor de letras (alta/edición/borrado) + preferencias persistidas | `148d0f6` |
 | T6 | S2 | inline | Importador HTML con preview, dedupe e inserción masiva | `f55c5e8` |
 | T7 | S4 | inline | Verificación offline (build + preview sin red), README | `4052344` |
-| T9 | S7 | inline | Etiqueta de cuaderno en el importador (meta.json + carpeta relativa) | (ver L9) |
-| T10 | S8 | worker | `lib/duplicates.ts`: duplicados por título, letra idéntica y letra casi idéntica + índice y presupuesto de performance | (ver L9) |
+| T9 | S7 | inline | Etiqueta de cuaderno en el importador (meta.json + carpeta relativa) | `1a887f8` |
+| T10 | S8 | inline | `lib/duplicates.ts`: duplicados por título, letra idéntica y letra casi idéntica + índice y presupuesto de performance | (ver L10) |
 | T8 | S2 | inline | Importador real: Znote (.znote = tar + Note.znel con HTML en CDATA), lectura de archivo, carpeta y multi-archivo | (ver L7) |
 
 ## Log
@@ -67,3 +67,6 @@ L6. Evidencia: el «archivo HTML» resultado ser una exportación de Znote. `~/D
 L7. Evidencia T8: `npx tsc --noEmit` limpio; `npx vitest run` → 8 archivos, 71 tests verdes (znote 8, importFiles 5, App 13 incluyendo la importación de un `.znote` por el selector de archivos); `npm run build` + `node scripts/check-offline.mjs` ✓.
 
 L8. «si etiqetar por cuadernos y detectar los duplicados»
+L9. Evidencia T9: `readImportFiles` sobre el export real (213 archivos = 211 notas + 2 `meta.json`) → 211 letras, 0 problemas, etiquetas `Misa=20` y `Mis Melodias=191`. 77 tests verdes antes de T10.
+L10. Evidencia T10: `lib/duplicates.ts` (índice con mapas de título, letra y tokens; shortlist por tokens poco frecuentes). Tests: 10 (título, letra idéntica, letra parecida, falso positivo con palabra común, lote, índice vacío, performance 4000 canciones → índice ~0,9 s y 211 búsquedas ~1 ms). Integrado en la vista previa del importador; `npx vitest run` → 89 tests verdes, `tsc` limpio, build + `check-offline` ✓. Sobre el export real marca 15 duplicados (8 por título, letras idénticas con título mal escrito, 2 parecidas).
+L11. Publicación: repo privado `github.com/Hilary97/notas` (rama `main`), deploy en Vercel `https://notas-five-omega.vercel.app` con Deployment Protection activa.

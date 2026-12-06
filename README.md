@@ -9,7 +9,7 @@ npm install
 npm run dev          # http://localhost:5173
 npm run build        # tsc + build de producción en dist/
 npm run preview      # sirve dist/ para probarlo como app instalada
-npm test             # 71 tests (buscador, almacenamiento, importadores, UI)
+npm test             # 89 tests (buscador, almacenamiento, importadores, duplicados, UI)
 ```
 
 ## Usarla como app (PWA)
@@ -33,6 +33,18 @@ Botón **Importar** (o arrastrá los archivos). Acepta:
 - **Backup JSON**: restaura una exportación previa (merge por `id`, gana la copia más nueva).
 
 Siempre muestra una vista previa antes de guardar y marca lo que ya tenés, con lo duplicado desmarcado. Si tu HTML no entra en esos moldes, pegá el contenido en el cuadro de texto del diálogo.
+
+### Duplicados
+
+Antes de guardar, cada letra se compara con la biblioteca y con el resto del lote:
+
+| Motivo | Cuándo |
+| --- | --- |
+| mismo título | título igual y artista igual (o vacío en alguno) |
+| misma letra | letra idéntica, sin importar acentos, mayúsculas, puntuación ni saltos de línea |
+| letra parecida | Jaccard de palabras ≥ 0,75, o título muy parecido con letra ≥ 0,40 |
+
+Lo detectado se muestra con el motivo y el tema con el que choca (*«misma letra que “Cuarenra Cartas”»*), y queda desmarcado. Sobre el export real de 211 notas detecta 15 repeticiones, incluidas las que tienen el título mal escrito en una de las dos copias.
 
 ### Etiqueta de cuaderno
 
@@ -77,7 +89,8 @@ src/
   lib/importHtml.ts    parser de HTML de letras
   lib/znote.ts         lector de cuadernos Znote (.znote)
   lib/tar.ts           lector mínimo de tar
-  lib/importFiles.ts   clasifica y lee archivos (.znote / .html / .json)
+  lib/importFiles.ts   clasifica y lee archivos (.znote / .html / .json) y etiqueta cuadernos
+  lib/duplicates.ts    índice de duplicados por título, letra idéntica y letra parecida
   lib/backup.ts        export/parseo JSON validado
   lib/prefs.ts         preferencias
 scripts/               íconos PWA y chequeo del build offline

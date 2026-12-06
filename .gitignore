@@ -6,3 +6,4 @@ coverage
 .DS_Store
 odd/**/.*local
 .vercel
+.env*

@@ -385,4 +385,61 @@ describe('App', () => {
     store.close()
     expect(stored?.tags).toEqual(['Misa'])
   })
+
+  it('flags a song that is already in the library by title', async () => {
+    await act(async () => {
+      click(container.querySelector('[aria-label="Importar"]')!)
+    })
+    await flush()
+
+    const html =
+      '<html><body><div class="song"><h2>Corazón de Luna</h2><pre>una letra distinta</pre></div></body></html>'
+    await act(async () => {
+      typeInto(container.querySelector<HTMLTextAreaElement>('#paste-source')!, html)
+    })
+    await act(async () => {
+      click(byText('Analizar'))
+    })
+    await flush()
+
+    expect(container.textContent).toContain('ya está: “Corazón de Luna”')
+    expect(container.textContent).toContain('0 para importar')
+    expect(container.querySelector<HTMLButtonElement>('.dialog footer .primary')?.disabled).toBe(true)
+  })
+
+  it('flags the second copy of the same lyrics inside one import', async () => {
+    await act(async () => {
+      click(container.querySelector('[aria-label="Importar"]')!)
+    })
+    await flush()
+
+    const lyrics =
+      'primera línea de la canción nueva\nsegunda línea que la acompaña\ntercera línea del estribillo\ncuarta línea final distinta'
+    const html = `<html><body>
+      <div class="song"><h2>Primera Versión</h2><pre>${lyrics}</pre></div>
+      <div class="song"><h2>Segunda Versión</h2><pre>${lyrics}</pre></div>
+    </body></html>`
+    await act(async () => {
+      typeInto(container.querySelector<HTMLTextAreaElement>('#paste-source')!, html)
+    })
+    await act(async () => {
+      click(byText('Analizar'))
+    })
+    await flush()
+
+    expect(container.querySelectorAll('.preview-row')).toHaveLength(2)
+    expect(container.textContent).toContain('misma letra que “Primera Versión”')
+    expect(container.textContent).toContain('1 para importar')
+
+    await act(async () => {
+      click(byText('Importar 1'))
+    })
+    await flush()
+
+    const store = await openSongStore('letras')
+    const titles = (await store.list()).map((item) => item.title)
+    store.close()
+    expect(titles).toContain('Primera Versión')
+    expect(titles).not.toContain('Segunda Versión')
+  })
 })
