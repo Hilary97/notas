@@ -205,7 +205,7 @@ export function ImportDialog({ existing, onImport, onFinish, onClose }: Props) {
                   </label>
                 </div>
                 <p className="hint" style={{ margin: '10px 0 0' }}>
-                  Podés seleccionar los 211 cuadernos de una vez, o la carpeta entera del cuaderno.
+                  Podés elegir varios cuadernos de una vez, o la carpeta entera del cuaderno para etiquetarlos solos.
                 </p>
               </div>
 

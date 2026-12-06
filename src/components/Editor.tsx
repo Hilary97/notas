@@ -122,7 +122,7 @@ export function Editor({ song, knownTags, onSave, onDelete, onClose }: Props) {
               id="song-tags"
               value={tags}
               onChange={(event) => setTags(event.target.value)}
-              placeholder="rock, balada, propia…  (separadas por coma)"
+              placeholder="rock, balada, propia…"
               list="known-tags"
             />
             <datalist id="known-tags">
@@ -145,8 +145,8 @@ export function Editor({ song, knownTags, onSave, onDelete, onClose }: Props) {
 
           {error && <p style={{ color: 'var(--danger)', margin: 0 }}>{error}</p>}
           <p className="hint">
-            {lyrics.trim() === '' ? 'Sin letra todavía' : `${lyrics.trim().split(/\s+/).length} palabras`} · ⌘/Ctrl + Enter
-            para guardar · Esc para cerrar
+            {lyrics.trim() === '' ? 'Sin letra todavía' : `${lyrics.trim().split(/\s+/).length} palabras`}
+            <span className="desktop-only"> · ⌘/Ctrl + Enter para guardar · Esc para cerrar</span>
           </p>
         </div>
 

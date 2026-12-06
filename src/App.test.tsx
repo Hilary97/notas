@@ -442,4 +442,25 @@ describe('App', () => {
     expect(titles).toContain('Primera Versión')
     expect(titles).not.toContain('Segunda Versión')
   })
+
+  it('grows the lyric size up to the maximum and then stops', async () => {
+    await act(async () => {
+      click(container.querySelectorAll('.row')[0]!)
+    })
+    await flush()
+
+    const bigger = () => container.querySelector<HTMLButtonElement>('[aria-label="Texto más grande"]')!
+    for (let i = 0; i < 30; i++) {
+      await act(async () => {
+        click(bigger())
+      })
+    }
+
+    expect(document.documentElement.style.getPropertyValue('--lyrics-size')).toBe('40px')
+    expect(bigger().disabled).toBe(true)
+    expect(JSON.parse(localStorage.getItem('letras.prefs')!).fontSize).toBe(40)
+
+    const smaller = container.querySelector<HTMLButtonElement>('[aria-label="Texto más chico"]')!
+    expect(smaller.disabled).toBe(false)
+  })
 })

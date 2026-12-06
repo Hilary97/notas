@@ -193,7 +193,7 @@ export default function App() {
             onClick={() => setEditor({ song: null })}
             title="Nueva letra (n)"
           >
-            <PlusIcon /> Nueva
+            <PlusIcon /> <span className="label">Nueva</span>
           </button>
         </div>
 

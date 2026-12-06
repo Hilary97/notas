@@ -1,6 +1,7 @@
 import type { Song } from '../types'
 import { Highlighted } from './Highlighted'
-import { BackIcon, EditIcon, TextSizeIcon } from './Icons'
+import { MAX_FONT_SIZE, MIN_FONT_SIZE } from '../lib/prefs'
+import { BackIcon, EditIcon } from './Icons'
 
 type Props = {
   song: Song
@@ -23,26 +24,29 @@ export function Reader({ song, terms, fontSize, onFontSize, onEdit, onBack }: Pr
           sin conexión
         </span>
         <div className="spacer" />
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => onFontSize(Math.max(15, fontSize - 1))}
-          title="Texto más chico"
-          aria-label="Texto más chico"
-        >
-          <TextSizeIcon />
-          <span style={{ fontSize: 11 }}>−</span>
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => onFontSize(Math.min(30, fontSize + 1))}
-          title="Texto más grande"
-          aria-label="Texto más grande"
-        >
-          <TextSizeIcon />
-          <span style={{ fontSize: 11 }}>+</span>
-        </button>
+        <div className="font-control" role="group" aria-label="Tamaño de letra">
+          <button
+            type="button"
+            onClick={() => onFontSize(Math.max(MIN_FONT_SIZE, fontSize - 1))}
+            disabled={fontSize <= MIN_FONT_SIZE}
+            aria-label="Texto más chico"
+            title="Texto más chico"
+          >
+            A−
+          </button>
+          <span className="font-value" aria-hidden="true">
+            {fontSize}
+          </span>
+          <button
+            type="button"
+            onClick={() => onFontSize(Math.min(MAX_FONT_SIZE, fontSize + 1))}
+            disabled={fontSize >= MAX_FONT_SIZE}
+            aria-label="Texto más grande"
+            title="Texto más grande"
+          >
+            A+
+          </button>
+        </div>
         {onEdit && (
           <button type="button" className="icon-btn" onClick={onEdit} title="Editar">
             <EditIcon />

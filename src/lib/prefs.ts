@@ -6,8 +6,8 @@ export type Prefs = {
   lastSongId: string | null
 }
 
-export const MIN_FONT_SIZE = 15
-export const MAX_FONT_SIZE = 30
+export const MIN_FONT_SIZE = 16
+export const MAX_FONT_SIZE = 40
 
 const KEY = 'letras.prefs'
 
