@@ -1,6 +1,8 @@
 // Generates the app icons as real PNGs without any image dependency.
-// The mark is a beamed eighth-note pair (♫) on a saturated gradient, drawn
-// full-bleed so iOS (apple-touch-icon) and Android (maskable) both look right.
+// The mark is a lyric sheet: a lifted page with three lines of lyric, the
+// middle one lit like a highlighted match, with the beamed eighth-note pair
+// (♫) above it. Full-bleed on black so iOS (apple-touch-icon) fills the square
+// and Android (maskable) can crop to its own shape without losing the mark.
 // Run: node scripts/make-icons.mjs
 import { deflateSync } from 'node:zlib'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -53,19 +55,38 @@ function png(size, rgb) {
   ])
 }
 
+// ---------- ink ----------
+
+// Same palette as the app: elevated surfaces for the page, the reader's accent
+// for the note and the highlighted line.
+const PAGE_INK = [30, 36, 50]
+const LYRIC_INK = [216, 222, 237]
+const ACCENT_INK = [150, 166, 255]
+
 const lerp = (a, b, t) => a + (b - a) * t
 const clampByte = (value) => Math.max(0, Math.min(255, Math.round(value)))
 
-/** Background: indigo to violet corner gradient plus a soft top-left light. */
+/** Background: black, lifted by a soft glow behind the mark so it is not flat. */
 function background(x, y, size) {
-  const t = (x / size) * 0.45 + (y / size) * 0.55
-  const light = Math.max(0, 1 - Math.hypot(x / size - 0.3, y / size - 0.22) * 1.7) ** 2
-  return [
-    lerp(118, 76, t) + light * 30,
-    lerp(132, 50, t) + light * 26,
-    lerp(250, 200, t) + light * 5,
-  ]
+  const u = x / size
+  const v = y / size
+  const glow = Math.max(0, 1 - Math.hypot(u - 0.5, v - 0.5) * 1.35) ** 2
+  return [5 + glow * 12, 6 + glow * 13, 9 + glow * 19]
 }
+
+/**
+ * Places artwork drawn in a 0..1 art square onto the icon. `scale` < 1 keeps
+ * the whole mark inside the maskable safe zone; the offset re-centers it.
+ */
+function view(scale) {
+  const offset = (1 - scale) / 2
+  return {
+    toArt: (X, Y) => [(X - offset) / scale, (Y - offset) / scale],
+    toCanvas: (x, y) => [offset + scale * x, offset + scale * y],
+  }
+}
+
+// ---------- shapes ----------
 
 function distanceToSegment(px, py, x1, y1, x2, y2) {
   const dx = x2 - x1
@@ -75,98 +96,176 @@ function distanceToSegment(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t))
 }
 
-/**
- * Draws the ♫ mark into a coverage buffer (0..1) at supersampled resolution.
- * All geometry is expressed in a 0..1 square so the same code fits every size.
- */
-function drawNote(u, v, coverage, stride) {
-  const stemWidth = 0.062
-  const heads = [
-    { cx: 0.315, cy: 0.745, rx: 0.125, ry: 0.098, angle: -0.32, stemX: 0.437 },
-    { cx: 0.655, cy: 0.678, rx: 0.125, ry: 0.098, angle: -0.32, stemX: 0.777 },
-  ]
-  const stemTop = [0.255, 0.19]
-  const beamWidth = 0.115
-
-  const cover = (index) => {
-    coverage[index] = 1
+function contains(shape, x, y) {
+  if (shape.type === 'round') {
+    if (x < shape.x0 || x > shape.x1 || y < shape.y0 || y > shape.y1) return false
+    const r = Math.min(shape.r, (shape.x1 - shape.x0) / 2, (shape.y1 - shape.y0) / 2)
+    const cx = Math.min(Math.max(x, shape.x0 + r), shape.x1 - r)
+    const cy = Math.min(Math.max(y, shape.y0 + r), shape.y1 - r)
+    return Math.hypot(x - cx, y - cy) <= r
   }
+  if (shape.type === 'ellipse') {
+    const cos = Math.cos(shape.angle)
+    const sin = Math.sin(shape.angle)
+    const px = x - shape.cx
+    const py = y - shape.cy
+    const rx = px * cos - py * sin
+    const ry = px * sin + py * cos
+    return (rx * rx) / (shape.rx * shape.rx) + (ry * ry) / (shape.ry * shape.ry) <= 1
+  }
+  return distanceToSegment(x, y, shape.a[0], shape.a[1], shape.b[0], shape.b[1]) <= shape.pad
+}
 
-  heads.forEach((head, i) => {
-    const cos = Math.cos(head.angle)
-    const sin = Math.sin(head.angle)
-    const x0 = Math.floor((head.cx - head.rx * 1.6) * stride)
-    const x1 = Math.ceil((head.cx + head.rx * 1.6) * stride)
-    const y0 = Math.floor((head.cy - head.ry * 1.9) * stride)
-    const y1 = Math.ceil((head.cy + head.ry * 1.9) * stride)
-    for (let y = Math.max(0, y0); y < Math.min(stride, y1); y++) {
-      for (let x = Math.max(0, x0); x < Math.min(stride, x1); x++) {
-        const px = (x + 0.5) / stride - head.cx
-        const py = (y + 0.5) / stride - head.cy
-        const rx = px * cos - py * sin
-        const ry = px * sin + py * cos
-        if ((rx * rx) / (head.rx * head.rx) + (ry * ry) / (head.ry * head.ry) <= 1) cover(y * stride + x)
-      }
-    }
+function bboxOf(shape) {
+  if (shape.type === 'round') return [shape.x0, shape.y0, shape.x1, shape.y1]
+  if (shape.type === 'ellipse') {
+    const reach = Math.max(shape.rx, shape.ry)
+    return [shape.cx - reach, shape.cy - reach, shape.cx + reach, shape.cy + reach]
+  }
+  return [
+    Math.min(shape.a[0], shape.b[0]) - shape.pad,
+    Math.min(shape.a[1], shape.b[1]) - shape.pad,
+    Math.max(shape.a[0], shape.b[0]) + shape.pad,
+    Math.max(shape.a[1], shape.b[1]) + shape.pad,
+  ]
+}
 
-    // Stem: from the right edge of the head up to its top.
-    const segX1 = head.stemX
-    const segY1 = head.cy
-    const segX2 = head.stemX
-    const segY2 = stemTop[i]
-    const sx0 = Math.floor((segX1 - stemWidth) * stride)
-    const sx1 = Math.ceil((segX1 + stemWidth) * stride)
-    const sy0 = Math.floor((segY2 - stemWidth) * stride)
-    const sy1 = Math.ceil((segY1 + stemWidth) * stride)
-    for (let y = Math.max(0, sy0); y < Math.min(stride, sy1); y++) {
-      for (let x = Math.max(0, sx0); x < Math.min(stride, sx1); x++) {
-        const px = (x + 0.5) / stride
-        const py = (y + 0.5) / stride
-        if (distanceToSegment(px, py, segX1, segY1, segX2, segY2) <= stemWidth / 2) cover(y * stride + x)
-      }
-    }
-  })
-
-  // Beam joining both stems.
-  const bx0 = Math.floor((heads[0].stemX - beamWidth) * stride)
-  const bx1 = Math.ceil((heads[1].stemX + beamWidth) * stride)
-  const by0 = Math.floor((stemTop[1] - beamWidth) * stride)
-  const by1 = Math.ceil((stemTop[0] + beamWidth) * stride)
-  for (let y = Math.max(0, by0); y < Math.min(stride, by1); y++) {
-    for (let x = Math.max(0, bx0); x < Math.min(stride, bx1); x++) {
-      const px = (x + 0.5) / stride
-      const py = (y + 0.5) / stride
-      if (distanceToSegment(px, py, heads[0].stemX, stemTop[0], heads[1].stemX, stemTop[1]) <= beamWidth / 2) {
-        cover(y * stride + x)
+/** Stamps every shape into a supersampled coverage buffer (1 = ink). */
+function paint(shapes, coverage, stride, art) {
+  for (const shape of shapes) {
+    const [x0, y0, x1, y1] = bboxOf(shape)
+    const [cx0, cy0] = art.toCanvas(x0, y0)
+    const [cx1, cy1] = art.toCanvas(x1, y1)
+    const yStart = Math.max(0, Math.floor(cy0 * stride))
+    const yEnd = Math.min(stride, Math.ceil(cy1 * stride) + 1)
+    const xStart = Math.max(0, Math.floor(cx0 * stride))
+    const xEnd = Math.min(stride, Math.ceil(cx1 * stride) + 1)
+    for (let y = yStart; y < yEnd; y++) {
+      for (let x = xStart; x < xEnd; x++) {
+        const [ax, ay] = art.toArt((x + 0.5) / stride, (y + 0.5) / stride)
+        if (contains(shape, ax, ay)) coverage[y * stride + x] = 1
       }
     }
   }
 }
 
-function drawIcon(size) {
+// ---------- the ♫ note ----------
+
+// Geometry in a 0..1 note square, measured from the mark's own bounding box.
+const NOTE_BOX = { x: 0.175, y: 0.1325, w: 0.633, h: 0.7325 }
+const HEADS = [
+  { cx: 0.315, cy: 0.745, rx: 0.125, ry: 0.098, angle: -0.32, stemX: 0.437 },
+  { cx: 0.655, cy: 0.678, rx: 0.125, ry: 0.098, angle: -0.32, stemX: 0.777 },
+]
+const STEM_TOP = [0.255, 0.19]
+const STEM_HALF = 0.031
+const BEAM_HALF = 0.05
+
+/** The beamed note, fitted to a box: `top` is its highest ink, `height` its size. */
+function noteShapes(top, height) {
+  const scale = height / NOTE_BOX.h
+  const origin = [0.5 - (NOTE_BOX.w * scale) / 2 - NOTE_BOX.x * scale, top - NOTE_BOX.y * scale]
+  const nx = (u) => origin[0] + scale * u
+  const ny = (v) => origin[1] + scale * v
+  const shapes = []
+  HEADS.forEach((head, i) => {
+    shapes.push({
+      type: 'ellipse',
+      cx: nx(head.cx),
+      cy: ny(head.cy),
+      rx: scale * head.rx,
+      ry: scale * head.ry,
+      angle: head.angle,
+    })
+    shapes.push({ type: 'seg', a: [nx(head.stemX), ny(head.cy)], b: [nx(head.stemX), ny(STEM_TOP[i])], pad: scale * STEM_HALF })
+  })
+  // Beam joining both stems.
+  shapes.push({
+    type: 'seg',
+    a: [nx(HEADS[0].stemX), ny(STEM_TOP[0])],
+    b: [nx(HEADS[1].stemX), ny(STEM_TOP[1])],
+    pad: scale * BEAM_HALF,
+  })
+  return shapes
+}
+
+// ---------- the lyric sheet ----------
+
+const PAGE = { x0: 0.16, y0: 0.475, x1: 0.84, y1: 0.875, r: 0.075 }
+const LYRIC = { left: 0.225, height: 0.052, radius: 0.026, gap: 0.05, widths: [0.44, 0.53, 0.32] }
+const HIGHLIGHTED = 1 // the middle line reads as the match being read
+
+function pageShapes() {
+  return [{ type: 'round', ...PAGE }]
+}
+
+function lyricShapes() {
+  const shapes = []
+  const stack = LYRIC.widths.length * LYRIC.height + (LYRIC.widths.length - 1) * LYRIC.gap
+  let top = PAGE.y0 + (PAGE.y1 - PAGE.y0 - stack) / 2
+  LYRIC.widths.forEach((width) => {
+    shapes.push({
+      type: 'round',
+      x0: LYRIC.left,
+      y0: top,
+      x1: LYRIC.left + width,
+      y1: top + LYRIC.height,
+      r: LYRIC.radius,
+    })
+    top += LYRIC.height + LYRIC.gap
+  })
+  return shapes
+}
+
+// ---------- compositing ----------
+
+function drawIcon(size, contentScale) {
   const supersample = size >= 512 ? 3 : 4
   const stride = size * supersample
-  const coverage = new Uint8Array(stride * stride)
-  drawNote(0, 0, coverage, stride)
+  const art = view(contentScale)
+  const samples = supersample * supersample
+
+  // Painted in order, so the highlighted line sits over the plain ones.
+  const lineShapes = lyricShapes()
+  const layers = [
+    { ink: PAGE_INK, shapes: pageShapes() },
+    {
+      ink: LYRIC_INK,
+      shapes: lineShapes.filter((_, index) => index !== HIGHLIGHTED),
+    },
+    { ink: ACCENT_INK, shapes: [lineShapes[HIGHLIGHTED]] },
+    { ink: ACCENT_INK, shapes: noteShapes(0.065, 0.36) },
+  ]
+  for (const layer of layers) {
+    layer.coverage = new Uint8Array(stride * stride)
+    paint(layer.shapes, layer.coverage, stride, art)
+  }
 
   const rgb = Buffer.alloc(size * size * 3)
-  const samples = supersample * supersample
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      let covered = 0
-      for (let sy = 0; sy < supersample; sy++) {
-        for (let sx = 0; sx < supersample; sx++) {
-          covered += coverage[(y * supersample + sy) * stride + (x * supersample + sx)]
+      let out = background(x, y, size)
+      for (const layer of layers) {
+        let covered = 0
+        for (let sy = 0; sy < supersample; sy++) {
+          for (let sx = 0; sx < supersample; sx++) {
+            covered += layer.coverage[(y * supersample + sy) * stride + (x * supersample + sx)]
+          }
         }
+        const alpha = covered / samples
+        if (alpha === 0) continue
+        // Clamp before writing: Buffer truncates modulo 256 and would flip the
+        // bright ink into a dark, wrong hue.
+        out = [
+          clampByte(lerp(out[0], layer.ink[0], alpha)),
+          clampByte(lerp(out[1], layer.ink[1], alpha)),
+          clampByte(lerp(out[2], layer.ink[2], alpha)),
+        ]
       }
-      const alpha = covered / samples
-      const [r, g, b] = background(x, y, size)
       const at = (y * size + x) * 3
-      // Clamp before writing: Buffer truncates modulo 256 and would flip the
-      // bright corner into a dark, wrong hue.
-      rgb[at] = clampByte(lerp(r, 255, alpha))
-      rgb[at + 1] = clampByte(lerp(g, 255, alpha))
-      rgb[at + 2] = clampByte(lerp(b, 255, alpha))
+      rgb[at] = out[0]
+      rgb[at + 1] = out[1]
+      rgb[at + 2] = out[2]
     }
   }
   return rgb
@@ -174,12 +273,14 @@ function drawIcon(size) {
 
 mkdirSync(resolve(root, 'public/icons'), { recursive: true })
 const targets = [
-  ['apple-touch-icon.png', 180],
-  ['icon-192.png', 192],
-  ['icon-512.png', 512],
+  ['apple-touch-icon.png', 180, 1],
+  ['icon-192.png', 192, 1],
+  ['icon-512.png', 512, 1],
+  // Android crops maskable icons to its own shape: keep the mark in the middle.
+  ['icon-512-maskable.png', 512, 0.74],
 ]
-for (const [name, size] of targets) {
+for (const [name, size, contentScale] of targets) {
   const out = resolve(root, `public/icons/${name}`)
-  writeFileSync(out, png(size, drawIcon(size)))
-  console.log(`wrote ${out} (${size}x${size})`)
+  writeFileSync(out, png(size, drawIcon(size, contentScale)))
+  console.log(`wrote ${out} (${size}x${size}, content ${contentScale})`)
 }
