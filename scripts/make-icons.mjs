@@ -1,4 +1,6 @@
-// Generates the PWA icons as real PNGs without any image dependency.
+// Generates the app icons as real PNGs without any image dependency.
+// The mark is a beamed eighth-note pair (♫) on a saturated gradient, drawn
+// full-bleed so iOS (apple-touch-icon) and Android (maskable) both look right.
 // Run: node scripts/make-icons.mjs
 import { deflateSync } from 'node:zlib'
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -32,16 +34,16 @@ function chunk(type, data) {
   return Buffer.concat([len, body, crc])
 }
 
-function png(size, pixels) {
+function png(size, rgb) {
   const ihdr = Buffer.alloc(13)
   ihdr.writeUInt32BE(size, 0)
   ihdr.writeUInt32BE(size, 4)
   ihdr[8] = 8 // bit depth
-  ihdr[9] = 6 // RGBA
-  const raw = Buffer.alloc((size * 4 + 1) * size)
+  ihdr[9] = 2 // RGB, no alpha: iOS fills transparent pixels with black
+  const raw = Buffer.alloc((size * 3 + 1) * size)
   for (let y = 0; y < size; y++) {
-    raw[y * (size * 4 + 1)] = 0 // filter: none
-    pixels.copy(raw, y * (size * 4 + 1) + 1, y * size * 4, (y + 1) * size * 4)
+    raw[y * (size * 3 + 1)] = 0 // filter: none
+    rgb.copy(raw, y * (size * 3 + 1) + 1, y * size * 3, (y + 1) * size * 3)
   }
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -51,49 +53,133 @@ function png(size, pixels) {
   ])
 }
 
-function drawIcon(size) {
-  const px = Buffer.alloc(size * size * 4)
-  const set = (x, y, [r, g, b, a]) => {
-    if (x < 0 || y < 0 || x >= size || y >= size) return
-    const i = (y * size + x) * 4
-    px[i] = r
-    px[i + 1] = g
-    px[i + 2] = b
-    px[i + 3] = a
+const lerp = (a, b, t) => a + (b - a) * t
+const clampByte = (value) => Math.max(0, Math.min(255, Math.round(value)))
+
+/** Background: indigo to violet corner gradient plus a soft top-left light. */
+function background(x, y, size) {
+  const t = (x / size) * 0.45 + (y / size) * 0.55
+  const light = Math.max(0, 1 - Math.hypot(x / size - 0.3, y / size - 0.22) * 1.7) ** 2
+  return [
+    lerp(118, 76, t) + light * 30,
+    lerp(132, 50, t) + light * 26,
+    lerp(250, 200, t) + light * 5,
+  ]
+}
+
+function distanceToSegment(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1
+  const dy = y2 - y1
+  const lengthSquared = dx * dx + dy * dy
+  const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lengthSquared))
+  return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t))
+}
+
+/**
+ * Draws the ♫ mark into a coverage buffer (0..1) at supersampled resolution.
+ * All geometry is expressed in a 0..1 square so the same code fits every size.
+ */
+function drawNote(u, v, coverage, stride) {
+  const stemWidth = 0.062
+  const heads = [
+    { cx: 0.315, cy: 0.745, rx: 0.125, ry: 0.098, angle: -0.32, stemX: 0.437 },
+    { cx: 0.655, cy: 0.678, rx: 0.125, ry: 0.098, angle: -0.32, stemX: 0.777 },
+  ]
+  const stemTop = [0.255, 0.19]
+  const beamWidth = 0.115
+
+  const cover = (index) => {
+    coverage[index] = 1
   }
-  // Rounded-square background with a vertical indigo -> violet gradient.
-  const radius = size * 0.22
+
+  heads.forEach((head, i) => {
+    const cos = Math.cos(head.angle)
+    const sin = Math.sin(head.angle)
+    const x0 = Math.floor((head.cx - head.rx * 1.6) * stride)
+    const x1 = Math.ceil((head.cx + head.rx * 1.6) * stride)
+    const y0 = Math.floor((head.cy - head.ry * 1.9) * stride)
+    const y1 = Math.ceil((head.cy + head.ry * 1.9) * stride)
+    for (let y = Math.max(0, y0); y < Math.min(stride, y1); y++) {
+      for (let x = Math.max(0, x0); x < Math.min(stride, x1); x++) {
+        const px = (x + 0.5) / stride - head.cx
+        const py = (y + 0.5) / stride - head.cy
+        const rx = px * cos - py * sin
+        const ry = px * sin + py * cos
+        if ((rx * rx) / (head.rx * head.rx) + (ry * ry) / (head.ry * head.ry) <= 1) cover(y * stride + x)
+      }
+    }
+
+    // Stem: from the right edge of the head up to its top.
+    const segX1 = head.stemX
+    const segY1 = head.cy
+    const segX2 = head.stemX
+    const segY2 = stemTop[i]
+    const sx0 = Math.floor((segX1 - stemWidth) * stride)
+    const sx1 = Math.ceil((segX1 + stemWidth) * stride)
+    const sy0 = Math.floor((segY2 - stemWidth) * stride)
+    const sy1 = Math.ceil((segY1 + stemWidth) * stride)
+    for (let y = Math.max(0, sy0); y < Math.min(stride, sy1); y++) {
+      for (let x = Math.max(0, sx0); x < Math.min(stride, sx1); x++) {
+        const px = (x + 0.5) / stride
+        const py = (y + 0.5) / stride
+        if (distanceToSegment(px, py, segX1, segY1, segX2, segY2) <= stemWidth / 2) cover(y * stride + x)
+      }
+    }
+  })
+
+  // Beam joining both stems.
+  const bx0 = Math.floor((heads[0].stemX - beamWidth) * stride)
+  const bx1 = Math.ceil((heads[1].stemX + beamWidth) * stride)
+  const by0 = Math.floor((stemTop[1] - beamWidth) * stride)
+  const by1 = Math.ceil((stemTop[0] + beamWidth) * stride)
+  for (let y = Math.max(0, by0); y < Math.min(stride, by1); y++) {
+    for (let x = Math.max(0, bx0); x < Math.min(stride, bx1); x++) {
+      const px = (x + 0.5) / stride
+      const py = (y + 0.5) / stride
+      if (distanceToSegment(px, py, heads[0].stemX, stemTop[0], heads[1].stemX, stemTop[1]) <= beamWidth / 2) {
+        cover(y * stride + x)
+      }
+    }
+  }
+}
+
+function drawIcon(size) {
+  const supersample = size >= 512 ? 3 : 4
+  const stride = size * supersample
+  const coverage = new Uint8Array(stride * stride)
+  drawNote(0, 0, coverage, stride)
+
+  const rgb = Buffer.alloc(size * size * 3)
+  const samples = supersample * supersample
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const cx = Math.min(Math.max(x, radius), size - radius)
-      const cy = Math.min(Math.max(y, radius), size - radius)
-      const d = Math.hypot(x - cx, y - cy)
-      const edge = Math.min(1, Math.max(0, radius - d + 0.5))
-      if (edge <= 0) continue
-      const t = y / size
-      set(x, y, [Math.round(90 - 40 * t), Math.round(80 - 20 * t), Math.round(235 - 20 * t), Math.round(255 * edge)])
+      let covered = 0
+      for (let sy = 0; sy < supersample; sy++) {
+        for (let sx = 0; sx < supersample; sx++) {
+          covered += coverage[(y * supersample + sy) * stride + (x * supersample + sx)]
+        }
+      }
+      const alpha = covered / samples
+      const [r, g, b] = background(x, y, size)
+      const at = (y * size + x) * 3
+      // Clamp before writing: Buffer truncates modulo 256 and would flip the
+      // bright corner into a dark, wrong hue.
+      rgb[at] = clampByte(lerp(r, 255, alpha))
+      rgb[at + 1] = clampByte(lerp(g, 255, alpha))
+      rgb[at + 2] = clampByte(lerp(b, 255, alpha))
     }
   }
-  // Three "lyric lines" glyph.
-  const lineH = size * 0.075
-  const gap = size * 0.055
-  const widths = [0.52, 0.4, 0.28]
-  const totalH = lineH * 3 + gap * 2
-  let y0 = Math.round((size - totalH) / 2)
-  for (const w of widths) {
-    const x0 = Math.round(size * 0.22)
-    const x1 = Math.round(size * 0.22 + size * w)
-    for (let y = y0; y < y0 + lineH; y++) {
-      for (let x = x0; x < x1; x++) set(x, y, [244, 244, 255, 255])
-    }
-    y0 = Math.round(y0 + lineH + gap)
-  }
-  return px
+  return rgb
 }
 
 mkdirSync(resolve(root, 'public/icons'), { recursive: true })
-for (const size of [192, 512]) {
-  const out = resolve(root, `public/icons/icon-${size}.png`)
+const targets = [
+  ['apple-touch-icon.png', 180],
+  ['icon-192.png', 192],
+  ['icon-512.png', 512],
+]
+for (const [name, size] of targets) {
+  const out = resolve(root, `public/icons/${name}`)
   writeFileSync(out, png(size, drawIcon(size)))
-  console.log(`wrote ${out}`)
+  console.log(`wrote ${out} (${size}x${size})`)
 }

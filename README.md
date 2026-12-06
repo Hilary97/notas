@@ -17,7 +17,7 @@ npm test             # 89 tests (buscador, almacenamiento, importadores, duplica
 ## Usarla como app (PWA)
 
 1. `npm run build` y serví `dist/` con cualquier servidor estático (`npm run preview` sirve).
-2. En Chrome/Edge: ícono **Instalar** en la barra de direcciones. En Safari iOS: **Compartir → Agregar a pantalla de inicio**.
+2. En Chrome/Edge: ícono **Instalar** en la barra de direcciones. En Safari iOS: **Compartir → Agregar a pantalla de inicio**. El ícono de inicio es la corchea doble blanca sobre degradé (`icons/apple-touch-icon.png`, 180×180 RGB sin transparencia, que es lo que iOS toma). Si ya tenías el acceso directo agregado, hay que borrarlo y volver a agregarlo: iOS cachea el ícono viejo.
 3. Después de la primera visita la app abre sin red: el service worker precachea el shell y las letras están en IndexedDB.
 
 Verificación del build offline:
