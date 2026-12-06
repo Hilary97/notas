@@ -54,6 +54,21 @@ function click(element: Element) {
   element.dispatchEvent(new MouseEvent('click', { bubbles: true }))
 }
 
+// jsdom has no PointerEvent, so a pointer is a plain Event carrying the fields
+// the handlers read. dy/dx move the finger before it lifts, like a scroll.
+function tap(element: Element, { dx = 0, dy = 0 } = {}) {
+  const pointer = (kind: string, x: number, y: number) =>
+    Object.assign(new Event(kind, { bubbles: true, cancelable: true }), {
+      pointerId: 1,
+      pointerType: 'touch',
+      isPrimary: true,
+      clientX: x,
+      clientY: y,
+    })
+  element.dispatchEvent(pointer('pointerdown', 10, 10))
+  element.dispatchEvent(pointer('pointerup', 10 + dx, 10 + dy))
+}
+
 function byText(text: string): Element {
   const found = [...document.querySelectorAll('button')].find((button) => button.textContent?.includes(text))
   if (!found) throw new Error(`no button containing ${text}`)
@@ -112,6 +127,39 @@ describe('App', () => {
     expect(rows).toHaveLength(1)
     expect(rows[0]!.textContent).toContain('Corazón de Luna')
     expect(rows[0]!.querySelector('mark')?.textContent).toBe('ciudad')
+  })
+
+  it('opens the tapped lyric while the search field holds the keyboard', async () => {
+    // Closing the keyboard re-lays out the whole sidebar, so by the time the
+    // browser dispatches the tap's click the row has moved away. The tap must
+    // still open the lyric the finger actually touched.
+    const input = container.querySelector<HTMLInputElement>('.search input')!
+    await act(async () => {
+      input.focus()
+    })
+    await act(async () => {
+      type(input, 'ciudad')
+    })
+    await flush()
+
+    const row = container.querySelector('.row')!
+    expect(row.textContent).toContain('Corazón de Luna')
+
+    await act(async () => {
+      tap(row)
+    })
+    await flush()
+
+    expect(container.querySelector('.reader h1')?.textContent).toBe('Corazón de Luna')
+  })
+
+  it('does not open a lyric when the finger scrolls the list', async () => {
+    await act(async () => {
+      tap(container.querySelector('.row')!, { dy: -180 })
+    })
+    await flush()
+
+    expect(container.querySelector('.reader h1')).toBeNull()
   })
 
   it('opens a lyric in the reader without leaving the page', async () => {
