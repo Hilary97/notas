@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CheckIcon, DownloadIcon, PlusIcon, SearchIcon, ThemeIcon, TrashIcon, UploadIcon, XIcon } from './components/Icons'
+import { CheckIcon, DownloadIcon, PlusIcon, ThemeIcon, TrashIcon, UploadIcon, XIcon } from './components/Icons'
 import { Editor } from './components/Editor'
 import { ImportDialog } from './components/ImportDialog'
 import { Reader } from './components/Reader'
@@ -242,15 +242,34 @@ export default function App() {
           <div className="brand">
             Letras <small>{songs ? songs.length : '–'}</small>
           </div>
+        </div>
+
+        <div className="search">
           <button
             type="button"
-            className="icon-btn"
+            className="search-theme"
             onClick={() => setPrefs((current) => ({ ...current, theme: current.theme === 'dark' ? 'light' : 'dark' }))}
             aria-label="Cambiar tema"
             title="Cambiar tema"
           >
             <ThemeIcon size={22} />
           </button>
+          <input
+            ref={searchRef}
+            type="search"
+            value={query}
+            placeholder="Buscar en las letras…"
+            aria-label="Buscar"
+            spellCheck={false}
+            autoComplete="off"
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={onSearchKeyDown}
+          />
+          {query !== '' && (
+            <button type="button" className="clear" onClick={() => setQuery('')} aria-label="Limpiar búsqueda">
+              <XIcon size={14} />
+            </button>
+          )}
         </div>
 
         <div className="search-meta">
@@ -295,27 +314,6 @@ export default function App() {
           onTogglePick={togglePick}
         />
 
-        <div className="dock">
-        <div className="search">
-          <SearchIcon />
-          <input
-            ref={searchRef}
-            type="search"
-            value={query}
-            placeholder="Buscar en las letras…"
-            aria-label="Buscar"
-            spellCheck={false}
-            autoComplete="off"
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={onSearchKeyDown}
-          />
-          {query !== '' && (
-            <button type="button" className="clear" onClick={() => setQuery('')} aria-label="Limpiar búsqueda">
-              <XIcon size={14} />
-            </button>
-          )}
-        </div>
-
         {selecting ? (
           <nav className="action-bar" aria-label="Borrar letras">
             <button type="button" className="action" onClick={exitSelection}>
@@ -358,7 +356,6 @@ export default function App() {
           </button>
         </nav>
         )}
-        </div>
       </aside>
 
       <section className="main">

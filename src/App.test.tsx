@@ -464,15 +464,15 @@ describe('App', () => {
     expect(smaller.disabled).toBe(false)
   })
 
-  it('keeps the search and the main actions in the bottom dock', () => {
-    const bar = container.querySelector('.dock .action-bar')
+  it('keeps the main actions in a bottom bar for the thumb', () => {
+    const bar = container.querySelector('.action-bar')
     expect(bar).not.toBeNull()
     const labels = [...bar!.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'))
     expect(labels).toEqual(['Nueva letra', 'Importar', 'Exportar'])
-    // The theme toggle sits in the header, and the search field lives in the bottom dock.
-    expect(container.querySelector('.sidebar-head [aria-label="Cambiar tema"]')).not.toBeNull()
-    expect(container.querySelector('.dock .search input')).not.toBeNull()
-    expect(container.querySelector('.search .search-theme')).toBeNull()
+    // Search stays on top with the theme toggle where the magnifier used to be.
+    expect(container.querySelector('.search input')).not.toBeNull()
+    expect(container.querySelector('.search [aria-label="Cambiar tema"]')).not.toBeNull()
+    expect(container.querySelectorAll('.sidebar-head button')).toHaveLength(0)
   })
 
   it('deletes several selected lyrics at once and restores them with undo', async () => {
