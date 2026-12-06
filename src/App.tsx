@@ -73,18 +73,15 @@ export default function App() {
   }, [toast])
 
   useEffect(() => {
-    // Only a text field inside a dialog can end up under the keyboard. Measuring
-    // for the whole app made every bottom bar ride up whenever the visual
-    // viewport changed (keyboard animation, rubber-band scroll), so the main
-    // layout now keeps a fixed height and only dialogs avoid the keyboard.
+    // While a text field has focus the keyboard covers the bottom of the screen.
+    // Shrinking the layout to the visible viewport makes the list end right above
+    // the keyboard instead of hiding behind it. With no field focused the height
+    // stays fixed, so rubber-band scrolling never moves the bars.
     const viewport = window.visualViewport
     const root = document.documentElement
     const update = () => {
       const active = document.activeElement
-      const typing =
-        !!active &&
-        !!active.closest('.overlay') &&
-        (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')
+      const typing = !!active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')
       const hidden = typing && viewport ? Math.max(0, Math.min(600, window.innerHeight - viewport.height)) : 0
       root.style.setProperty('--kb', `${Math.round(hidden)}px`)
     }
@@ -106,6 +103,9 @@ export default function App() {
   }, [query, tagFilter])
 
   const select = useCallback((id: string) => {
+    // Picking a result ends the search: closing the keyboard gives the lyrics
+    // back the whole screen and drops the field into the thumb zone again.
+    searchRef.current?.blur()
     setSelectedId(id)
     setMobileView('reader')
   }, [])
@@ -247,7 +247,7 @@ export default function App() {
   }
 
   return (
-    <div className="app" data-view={mobileView}>
+    <div className="app" data-view={mobileView} data-searching={searchFocused ? 'true' : undefined}>
       <aside className="sidebar">
         <div className="sidebar-head">
           <div className="brand">

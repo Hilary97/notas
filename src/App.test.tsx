@@ -271,6 +271,23 @@ describe('App', () => {
     expect(container.querySelector('.action-bar')!.className).not.toContain('is-search-open')
   })
 
+  it('lifts the search field to the top while the keyboard is up', async () => {
+    const app = () => container.querySelector('.app')!
+    const input = container.querySelector<HTMLInputElement>('.search input')!
+
+    expect(app().getAttribute('data-searching')).toBeNull()
+
+    await act(async () => {
+      input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    })
+    expect(app().getAttribute('data-searching')).toBe('true')
+
+    await act(async () => {
+      input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    })
+    expect(app().getAttribute('data-searching')).toBeNull()
+  })
+
   it('focuses the search box when "/" is pressed', async () => {
     const input = container.querySelector<HTMLInputElement>('.search input')!
     input.blur()
