@@ -468,10 +468,10 @@ describe('App', () => {
     const bar = container.querySelector('.action-bar')
     expect(bar).not.toBeNull()
     const labels = [...bar!.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'))
-    expect(labels).toEqual(['Nueva letra', 'Importar', 'Exportar'])
-    // Search stays on top with the theme toggle where the magnifier used to be.
-    expect(container.querySelector('.search input')).not.toBeNull()
-    expect(container.querySelector('.search [aria-label="Cambiar tema"]')).not.toBeNull()
+    expect(labels).toEqual(['Nueva letra', 'Importar', 'Exportar', 'Cambiar tema'])
+    // Search keeps its magnifier; the theme lives in the bar.
+    expect(container.querySelector('.search svg')).not.toBeNull()
+    expect(container.querySelector('.search [aria-label="Cambiar tema"]')).toBeNull()
     expect(container.querySelectorAll('.sidebar-head button')).toHaveLength(0)
   })
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CheckIcon, DownloadIcon, PlusIcon, ThemeIcon, TrashIcon, UploadIcon, XIcon } from './components/Icons'
+import { CheckIcon, DownloadIcon, PlusIcon, SearchIcon, ThemeIcon, TrashIcon, UploadIcon, XIcon } from './components/Icons'
 import { Editor } from './components/Editor'
 import { ImportDialog } from './components/ImportDialog'
 import { Reader } from './components/Reader'
@@ -245,15 +245,7 @@ export default function App() {
         </div>
 
         <div className="search">
-          <button
-            type="button"
-            className="search-theme"
-            onClick={() => setPrefs((current) => ({ ...current, theme: current.theme === 'dark' ? 'light' : 'dark' }))}
-            aria-label="Cambiar tema"
-            title="Cambiar tema"
-          >
-            <ThemeIcon size={22} />
-          </button>
+          <SearchIcon />
           <input
             ref={searchRef}
             type="search"
@@ -267,7 +259,7 @@ export default function App() {
           />
           {query !== '' && (
             <button type="button" className="clear" onClick={() => setQuery('')} aria-label="Limpiar búsqueda">
-              <XIcon size={14} />
+              <XIcon size={18} />
             </button>
           )}
         </div>
@@ -353,6 +345,15 @@ export default function App() {
           <button type="button" className="action" onClick={exportBackup} aria-label="Exportar">
             <DownloadIcon size={24} />
             <span>Exportar</span>
+          </button>
+          <button
+            type="button"
+            className="action"
+            onClick={() => setPrefs((current) => ({ ...current, theme: current.theme === 'dark' ? 'light' : 'dark' }))}
+            aria-label="Cambiar tema"
+          >
+            <ThemeIcon size={24} />
+            <span>Tema</span>
           </button>
         </nav>
         )}

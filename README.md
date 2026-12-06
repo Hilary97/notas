@@ -79,8 +79,8 @@ La interfaz es una sola columna en el teléfono (lista → lector con botón **�
 - El buscador y los campos usan 16 px de tipografía: iOS no hace zoom al enfocar.
 - En el lector, el control **A− / A+** mueve el tamaño de la letra entre 16 y 40 px y lo recuerda; el número del medio muestra el valor actual.
 - Los diálogos ocupan la pantalla completa con acciones al pie (Cancelar / Guardar a lo ancho), y el footer respeta el área segura.
-- **Nueva, Importar y Exportar viven en una barra inferior** pegada al borde: el relleno inferior es `max(4px, env(safe-area-inset-bottom) - 24px)`, o sea unos 10 px en un iPhone con indicador de inicio. Los controles del lector (volver, A−/A+, editar) también están abajo.
-- **El botón de tema está dentro del buscador**, donde antes iba la lupa: un toque cambia claro/oscuro sin gastar espacio en la barra.
+- **Nueva, Importar, Exportar y Tema viven en una barra inferior** pegada al borde: el relleno inferior es `max(4px, env(safe-area-inset-bottom) - 24px)`, o sea unos 10 px en un iPhone con indicador de inicio. Los controles del lector (volver, A−/A+, editar) también están abajo.
+- El buscador queda arriba con su lupa, y la **×** para limpiar es un botón de 44×44 px con fondo propio: se acierta sin apuntar.
 - Con el teclado abierto el layout se encoge (`--kb` medido con `visualViewport`) para que los pies de los diálogos no queden tapados.
 
 ## Atajos
