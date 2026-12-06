@@ -73,20 +73,30 @@ export default function App() {
   }, [toast])
 
   useEffect(() => {
-    // The dock lives at the bottom, so the on-screen keyboard would cover the
-    // search field. visualViewport tells us how much of the layout it eats.
+    // Only a text field inside a dialog can end up under the keyboard. Measuring
+    // for the whole app made every bottom bar ride up whenever the visual
+    // viewport changed (keyboard animation, rubber-band scroll), so the main
+    // layout now keeps a fixed height and only dialogs avoid the keyboard.
     const viewport = window.visualViewport
-    if (!viewport) return
+    const root = document.documentElement
     const update = () => {
-      const hidden = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
-      document.documentElement.style.setProperty('--kb', `${Math.round(hidden)}px`)
+      const active = document.activeElement
+      const typing =
+        !!active &&
+        !!active.closest('.overlay') &&
+        (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')
+      const hidden = typing && viewport ? Math.max(0, Math.min(600, window.innerHeight - viewport.height)) : 0
+      root.style.setProperty('--kb', `${Math.round(hidden)}px`)
     }
+
     update()
-    viewport.addEventListener('resize', update)
-    viewport.addEventListener('scroll', update)
+    document.addEventListener('focusin', update)
+    document.addEventListener('focusout', update)
+    viewport?.addEventListener('resize', update)
     return () => {
-      viewport.removeEventListener('resize', update)
-      viewport.removeEventListener('scroll', update)
+      document.removeEventListener('focusin', update)
+      document.removeEventListener('focusout', update)
+      viewport?.removeEventListener('resize', update)
     }
   }, [])
 
