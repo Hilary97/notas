@@ -221,6 +221,30 @@ describe('App', () => {
     expect(JSON.parse(localStorage.getItem('letras.prefs')!).fontSize).toBe(20)
   })
 
+  it('changes the list title size from the top-left stepper and keeps it', async () => {
+    const head = container.querySelector('.sidebar-head')!
+    const bigger = head.querySelector<HTMLButtonElement>('[aria-label="Títulos más grandes"]')!
+    const smaller = head.querySelector<HTMLButtonElement>('[aria-label="Títulos más chicos"]')!
+    expect(bigger).not.toBeNull()
+    expect(smaller).not.toBeNull()
+
+    await act(async () => {
+      click(bigger)
+    })
+    await flush()
+
+    expect(document.documentElement.style.getPropertyValue('--list-size')).toBe('19px')
+    expect(JSON.parse(localStorage.getItem('letras.prefs')!).listFontSize).toBe(19)
+
+    await act(async () => {
+      click(smaller)
+    })
+    await flush()
+
+    expect(document.documentElement.style.getPropertyValue('--list-size')).toBe('18px')
+    expect(JSON.parse(localStorage.getItem('letras.prefs')!).listFontSize).toBe(18)
+  })
+
   it('creates a new lyric from the editor and keeps it after reload', async () => {
     await act(async () => {
       click(byText('Nueva'))
@@ -575,10 +599,13 @@ describe('App', () => {
     expect(bar).not.toBeNull()
     const labels = [...bar!.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'))
     expect(labels).toEqual(['Nueva letra', 'Importar', 'Exportar', 'Cambiar tema'])
-    // Search keeps its magnifier; the theme lives in the bar.
+    // The head keeps only the title-size steppers; the theme lives in the bar.
     expect(container.querySelector('.search svg')).not.toBeNull()
     expect(container.querySelector('.search [aria-label="Cambiar tema"]')).toBeNull()
-    expect(container.querySelectorAll('.sidebar-head button')).toHaveLength(0)
+    expect([...container.querySelectorAll('.sidebar-head button')].map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Títulos más chicos',
+      'Títulos más grandes',
+    ])
   })
 
   it('deletes several selected lyrics at once and restores them with undo', async () => {

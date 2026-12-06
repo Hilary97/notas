@@ -11,7 +11,7 @@ npm install
 npm run dev          # http://localhost:5173
 npm run build        # tsc + build de producción en dist/
 npm run preview      # sirve dist/ para probarlo como app instalada
-npm test             # 94 tests (buscador, almacenamiento, importadores, duplicados, borrado, UI)
+npm test             # 100 tests (buscador, almacenamiento, importadores, duplicados, borrado, UI)
 ```
 
 ## Usarla como app (PWA)
@@ -78,6 +78,7 @@ La interfaz es una sola columna en el teléfono (lista → lector con botón **�
 - Controles grandes: botones de 52 px, filas y chips más altos, buscador de 54 px con texto de 17 px, e íconos de 24 px en la barra inferior. Sin `:hover` en pantallas táctiles, así no queda estado colgado al tocar.
 - El buscador y los campos usan 16 px de tipografía: iOS no hace zoom al enfocar.
 - En el lector, el control **A− / A+** mueve el tamaño de la letra entre 16 y 40 px y lo recuerda; el número del medio muestra el valor actual.
+- Arriba a la izquierda de la lista, junto a **Letras**, otro **A− / A+** mueve el tamaño de los títulos entre 14 y 26 px (18 px por defecto) y lo recuerda: sirve para achicar los títulos y ver más filas o agrandarlos sin abrir el lector.
 - Los diálogos ocupan la pantalla completa con acciones al pie (Cancelar / Guardar a lo ancho), y el footer respeta el área segura.
 - **Nueva, Importar, Exportar y Tema viven en una barra inferior al ras del borde**, con 8 px de aire para que el gesto de inicio no pelee con un toque. Los controles del lector (volver, A−/A+, editar) están en la misma posición, con botones de 52 px y A−/A+ de 52×48 px con la letra a 19 px.
 - El buscador queda arriba con su lupa, y la **×** para limpiar es un círculo de 44×44 px centrado en el campo (la × nativa de iOS, chiquita, se esconde): se acierta sin apuntar.
@@ -98,7 +99,7 @@ La interfaz es una sola columna en el teléfono (lista → lector con botón **�
 
 ## Datos y respaldo
 
-Las letras están en IndexedDB, dentro de este navegador y este perfil. **Borrar los datos del sitio borra la biblioteca**: usá **Exportar** (descarga `letras-AAAA-MM-DD.json`) antes de limpiar el navegador o cambiar de equipo. Preferencias (tema, tamaño de letra, última canción) quedan en `localStorage`.
+Las letras están en IndexedDB, dentro de este navegador y este perfil. **Borrar los datos del sitio borra la biblioteca**: usá **Exportar** (descarga `letras-AAAA-MM-DD.json`) antes de limpiar el navegador o cambiar de equipo. Preferencias (tema, tamaño de letra, tamaño de los títulos, última canción) quedan en `localStorage`.
 
 ## Estructura
 

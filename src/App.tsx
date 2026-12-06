@@ -7,7 +7,7 @@ import { SongList } from './components/SongList'
 import { useSongs } from './hooks/useSongs'
 import { serializeBackup } from './lib/backup'
 import { downloadFile, todayStamp } from './lib/download'
-import { loadPrefs, savePrefs, type Prefs } from './lib/prefs'
+import { MAX_LIST_FONT_SIZE, MIN_LIST_FONT_SIZE, loadPrefs, savePrefs, type Prefs } from './lib/prefs'
 import { buildIndex, search } from './lib/search'
 import type { Song, SongDraft } from './types'
 
@@ -59,6 +59,7 @@ export default function App() {
     const root = document.documentElement
     root.dataset.theme = prefs.theme
     root.style.setProperty('--lyrics-size', `${prefs.fontSize}px`)
+    root.style.setProperty('--list-size', `${prefs.listFontSize}px`)
   }, [prefs])
 
   useEffect(() => {
@@ -252,6 +253,36 @@ export default function App() {
         <div className="sidebar-head">
           <div className="brand">
             Letras <small>{songs ? songs.length : '–'}</small>
+          </div>
+          <div className="list-font-control" role="group" aria-label="Tamaño de los títulos">
+            <button
+              type="button"
+              onClick={() =>
+                setPrefs((current) => ({
+                  ...current,
+                  listFontSize: Math.max(MIN_LIST_FONT_SIZE, current.listFontSize - 1),
+                }))
+              }
+              disabled={prefs.listFontSize <= MIN_LIST_FONT_SIZE}
+              aria-label="Títulos más chicos"
+              title="Títulos más chicos"
+            >
+              A−
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setPrefs((current) => ({
+                  ...current,
+                  listFontSize: Math.min(MAX_LIST_FONT_SIZE, current.listFontSize + 1),
+                }))
+              }
+              disabled={prefs.listFontSize >= MAX_LIST_FONT_SIZE}
+              aria-label="Títulos más grandes"
+              title="Títulos más grandes"
+            >
+              A+
+            </button>
           </div>
         </div>
 
