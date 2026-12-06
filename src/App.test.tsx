@@ -250,6 +250,27 @@ describe('App', () => {
     confirm.mockRestore()
   })
 
+  it('hides the bottom bar while the search field is in use', async () => {
+    const input = container.querySelector<HTMLInputElement>('.search input')!
+    const bar = () => container.querySelector('.action-bar')!
+
+    expect(bar().className).not.toContain('is-search-open')
+
+    await act(async () => {
+      input.dispatchEvent(new FocusEvent('focus', { bubbles: false }))
+    })
+    // React listens to focusin, so dispatch it on the element itself.
+    await act(async () => {
+      input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    })
+    expect(container.querySelector('.action-bar')!.className).toContain('is-search-open')
+
+    await act(async () => {
+      input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    })
+    expect(container.querySelector('.action-bar')!.className).not.toContain('is-search-open')
+  })
+
   it('focuses the search box when "/" is pressed', async () => {
     const input = container.querySelector<HTMLInputElement>('.search input')!
     input.blur()

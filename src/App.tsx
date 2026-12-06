@@ -25,6 +25,7 @@ export default function App() {
   const [editor, setEditor] = useState<EditorState>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [selecting, setSelecting] = useState(false)
+  const [searchFocused, setSearchFocused] = useState(false)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [toast, setToast] = useState<Toast | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -256,10 +257,12 @@ export default function App() {
             autoComplete="off"
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={onSearchKeyDown}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
           />
           {query !== '' && (
             <button type="button" className="clear" onClick={() => setQuery('')} aria-label="Limpiar búsqueda">
-              <XIcon size={18} />
+              <XIcon size={20} />
             </button>
           )}
         </div>
@@ -328,7 +331,7 @@ export default function App() {
             </button>
           </nav>
         ) : (
-        <nav className="action-bar" aria-label="Acciones">
+        <nav className={searchFocused ? 'action-bar is-search-open' : 'action-bar'} aria-label="Acciones">
           <button
             type="button"
             className="action primary"

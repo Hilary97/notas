@@ -238,6 +238,13 @@ button {
   font-weight: 600;
 }
 
+/* While the keyboard is up the bar steps aside so more results fit. */
+@media (max-width: 820px) {
+  .action-bar.is-search-open {
+    display: none;
+  }
+}
+
 .action.danger:disabled {
   background: color-mix(in srgb, var(--danger) 16%, transparent);
   color: var(--text-faint);
@@ -287,6 +294,16 @@ button {
   color: var(--text-faint);
 }
 
+/* iOS Safari paints its own tiny cancel button inside type=search; the app
+   draws a bigger, centred one instead. */
+.search input::-webkit-search-cancel-button,
+.search input::-webkit-search-decoration,
+.search input::-webkit-search-results-button {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
 .search input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
@@ -294,26 +311,34 @@ button {
 
 .search .clear {
   position: absolute;
-  right: calc(15px + var(--safe-right));
+  right: calc(18px + var(--safe-right));
+  /* Vertically centred in the 54px field: (54 - 44) / 2 = 5, plus the 4px padding. */
   top: 9px;
   height: 44px;
   width: 44px;
-  border-radius: 11px;
-  color: var(--text-dim);
-  background: color-mix(in srgb, var(--bg) 70%, transparent);
   display: grid;
   place-items: center;
+  border-radius: 50%;
+  line-height: 0;
+  color: var(--text-dim);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  transition: background 0.12s, color 0.12s;
+}
+
+.search .clear svg {
+  position: static;
+  color: inherit;
 }
 
 .search .clear:active {
-  background: var(--bg-elev);
+  background: color-mix(in srgb, var(--text) 22%, transparent);
   color: var(--text);
 }
 
 @media (hover: hover) {
   .search .clear:hover {
     color: var(--text);
-    background: var(--bg-elev);
+    background: color-mix(in srgb, var(--text) 16%, transparent);
   }
 }
 
