@@ -8,10 +8,24 @@ type Props = {
   error: string | null
   query: string
   activeTags: string[]
+  selecting: boolean
+  picked: Set<string>
   onSelect: (id: string) => void
+  onTogglePick: (id: string) => void
 }
 
-export function SongList({ hits, selectedId, loading, error, query, activeTags, onSelect }: Props) {
+export function SongList({
+  hits,
+  selectedId,
+  loading,
+  error,
+  query,
+  activeTags,
+  selecting,
+  picked,
+  onSelect,
+  onTogglePick,
+}: Props) {
   if (error) {
     return <div className="empty">{error}</div>
   }
@@ -43,15 +57,18 @@ export function SongList({ hits, selectedId, loading, error, query, activeTags, 
       {hits.map((hit) => {
         const { song } = hit
         const tags = activeTags.length > 0 ? [] : song.tags.slice(0, 4)
+        const isPicked = picked.has(song.id)
         return (
           <button
             key={song.id}
             type="button"
             role="option"
-            aria-selected={song.id === selectedId}
+            aria-selected={selecting ? isPicked : song.id === selectedId}
             className="row"
-            onClick={() => onSelect(song.id)}
+            onClick={() => (selecting ? onTogglePick(song.id) : onSelect(song.id))}
           >
+            {selecting && <span className={isPicked ? 'tick on' : 'tick'} aria-hidden="true" />}
+            <span className="row-body">
             <div className="row-title">
               <span>
                 <Highlighted text={song.title} terms={hit.matched} />
@@ -69,6 +86,7 @@ export function SongList({ hits, selectedId, loading, error, query, activeTags, 
             ) : tags.length > 0 ? (
               <div className="row-snippet tags">{tags.join(' · ')}</div>
             ) : null}
+            </span>
           </button>
         )
       })}

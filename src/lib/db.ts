@@ -13,6 +13,7 @@ export type SongStore = {
   put(song: Song): Promise<void>
   del(id: string): Promise<void>
   bulkMerge(songs: Song[]): Promise<MergeResult>
+  bulkDelete(ids: string[]): Promise<number>
   count(): Promise<number>
   clear(): Promise<void>
   close(): void
@@ -108,6 +109,15 @@ export async function openSongStore(name: string = DB_NAME): Promise<SongStore> 
       }
       await done(tx)
       return result
+    },
+
+    async bulkDelete(ids) {
+      if (ids.length === 0) return 0
+      const tx = db.transaction(STORE, 'readwrite')
+      const store = tx.objectStore(STORE)
+      for (const id of ids) store.delete(id)
+      await done(tx)
+      return ids.length
     },
 
     async count() {

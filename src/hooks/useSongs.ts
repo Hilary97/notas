@@ -13,6 +13,7 @@ export type Library = {
   reload: () => Promise<void>
   saveSong: (draft: SongDraft) => Promise<Song>
   deleteSong: (id: string) => Promise<void>
+  deleteSongs: (ids: string[]) => Promise<Song[]>
   mergeSongs: (incoming: Song[]) => Promise<MergeResult>
 }
 
@@ -65,6 +66,18 @@ export function useSongs(): Library {
     [getStore],
   )
 
+  const deleteSongs = useCallback(
+    async (ids: string[]) => {
+      const store = await getStore()
+      const doomed = await Promise.all(ids.map((id) => store.get(id)))
+      const removed = doomed.filter((song): song is Song => !!song)
+      await store.bulkDelete(removed.map((song) => song.id))
+      setSongs((current) => (current ?? []).filter((item) => !removed.some((gone) => gone.id === item.id)))
+      return removed
+    },
+    [getStore],
+  )
+
   const mergeSongs = useCallback(
     async (incoming: Song[]) => {
       const store = await getStore()
@@ -77,5 +90,5 @@ export function useSongs(): Library {
     [getStore],
   )
 
-  return { songs, error, reload, saveSong, deleteSong, mergeSongs }
+  return { songs, error, reload, saveSong, deleteSong, deleteSongs, mergeSongs }
 }

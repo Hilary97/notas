@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { DownloadIcon, PlusIcon, SearchIcon, ThemeIcon, UploadIcon, XIcon } from './components/Icons'
+import { CheckIcon, DownloadIcon, PlusIcon, SearchIcon, ThemeIcon, TrashIcon, UploadIcon, XIcon } from './components/Icons'
 import { Editor } from './components/Editor'
 import { ImportDialog } from './components/ImportDialog'
 import { Reader } from './components/Reader'
@@ -13,9 +13,10 @@ import type { Song, SongDraft } from './types'
 
 type MobileView = 'list' | 'reader'
 type EditorState = { song: Song | null } | null
+type Toast = { message: string; actionLabel?: string; onAction?: () => void }
 
 export default function App() {
-  const { songs, error, saveSong, deleteSong, mergeSongs } = useSongs()
+  const { songs, error, saveSong, deleteSong, deleteSongs, mergeSongs } = useSongs()
   const [prefs, setPrefs] = useState<Prefs>(loadPrefs)
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(prefs.lastSongId)
@@ -23,7 +24,9 @@ export default function App() {
   const [mobileView, setMobileView] = useState<MobileView>('list')
   const [editor, setEditor] = useState<EditorState>(null)
   const [importOpen, setImportOpen] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
+  const [selecting, setSelecting] = useState(false)
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [toast, setToast] = useState<Toast | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
   const index = useMemo(() => buildIndex(songs ?? []), [songs])
@@ -63,9 +66,15 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return
-    const timer = setTimeout(() => setToast(null), 2600)
+    // A toast with an action stays long enough to be used.
+    const timer = setTimeout(() => setToast(null), toast.actionLabel ? 9000 : 2600)
     return () => clearTimeout(timer)
   }, [toast])
+
+  useEffect(() => {
+    // Changing the filter or the query changes what "todas" means, so start over.
+    setPicked(new Set())
+  }, [query, tagFilter])
 
   const select = useCallback((id: string) => {
     setSelectedId(id)
@@ -85,15 +94,64 @@ export default function App() {
   const exportBackup = useCallback(async () => {
     const all = songs ?? []
     downloadFile(`letras-${todayStamp()}.json`, serializeBackup(all))
-    setToast(`${all.length} ${all.length === 1 ? 'letra exportada' : 'letras exportadas'}`)
+    setToast({ message: `${all.length} ${all.length === 1 ? 'letra exportada' : 'letras exportadas'}` })
   }, [songs])
+
+  const exitSelection = useCallback(() => {
+    setSelecting(false)
+    setPicked(new Set())
+  }, [])
+
+  const togglePick = useCallback((id: string) => {
+    setPicked((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }, [])
+
+  const visibleIds = useMemo(() => visible.map((hit) => hit.song.id), [visible])
+  const allPicked = visibleIds.length > 0 && visibleIds.every((id) => picked.has(id))
+
+  const toggleAllVisible = useCallback(() => {
+    setPicked((current) => {
+      const everyOne = visibleIds.length > 0 && visibleIds.every((id) => current.has(id))
+      return everyOne ? new Set() : new Set(visibleIds)
+    })
+  }, [visibleIds])
+
+  const restoreSongs = useCallback(
+    async (removed: Song[]) => {
+      await mergeSongs(removed)
+      setToast({ message: `${removed.length} ${removed.length === 1 ? 'letra restaurada' : 'letras restauradas'}` })
+    },
+    [mergeSongs],
+  )
+
+  const removePicked = useCallback(async () => {
+    if (picked.size === 0) return
+    const where = tagFilter ? ` de «${tagFilter}»` : ''
+    const count = picked.size
+    if (!window.confirm(`¿Borrar ${count} ${count === 1 ? 'letra' : 'letras'}${where}?`)) return
+
+    const ids = [...picked]
+    const removed = await deleteSongs(ids)
+    exitSelection()
+    setSelectedId((current) => (current && ids.includes(current) ? null : current))
+    setToast({
+      message: `${removed.length} ${removed.length === 1 ? 'letra borrada' : 'letras borradas'}${where}`,
+      actionLabel: 'Deshacer',
+      onAction: () => void restoreSongs(removed),
+    })
+  }, [picked, tagFilter, deleteSongs, exitSelection, restoreSongs])
 
   const handleSave = useCallback(
     async (draft: SongDraft) => {
       const saved = await saveSong(draft)
       setEditor(null)
       select(saved.id)
-      setToast(draft.id ? 'Letra actualizada' : 'Letra guardada')
+      setToast({ message: draft.id ? 'Letra actualizada' : 'Letra guardada' })
     },
     [saveSong, select],
   )
@@ -104,7 +162,7 @@ export default function App() {
       setEditor(null)
       setSelectedId((current) => (current === id ? null : current))
       setMobileView('list')
-      setToast('Letra borrada')
+      setToast({ message: 'Letra borrada' })
     },
     [deleteSong],
   )
@@ -190,10 +248,15 @@ export default function App() {
 
         <div className="search-meta">
           <span>
-            {visible.length} {visible.length === 1 ? 'letra' : 'letras'}
-            {tagFilter ? ` en ${tagFilter}` : ''}
+            {selecting
+              ? `${picked.size} ${picked.size === 1 ? 'seleccionada' : 'seleccionadas'}${tagFilter ? ` en «${tagFilter}»` : ''}`
+              : `${visible.length} ${visible.length === 1 ? 'letra' : 'letras'}${tagFilter ? ` en ${tagFilter}` : ''}`}
           </span>
-          <span>{query.trim() ? 'Mejor coincidencia primero' : 'Más recientes primero'}</span>
+          {!selecting && visible.length > 0 && (
+            <button type="button" className="link-btn" onClick={() => { setSelecting(true); setPicked(new Set()) }}>
+              Seleccionar
+            </button>
+          )}
         </div>
 
         {tags.length > 0 && (
@@ -219,9 +282,34 @@ export default function App() {
           error={error}
           query={query}
           activeTags={tagFilter ? [tagFilter] : []}
+          selecting={selecting}
+          picked={picked}
           onSelect={select}
+          onTogglePick={togglePick}
         />
 
+        {selecting ? (
+          <nav className="action-bar" aria-label="Borrar letras">
+            <button type="button" className="action" onClick={exitSelection}>
+              <XIcon size={22} />
+              <span>Cancelar</span>
+            </button>
+            <button type="button" className="action" onClick={toggleAllVisible}>
+              <CheckIcon size={22} />
+              <span>{allPicked ? 'Ninguna' : `Todas (${visible.length})`}</span>
+            </button>
+            <button
+              type="button"
+              className="action danger"
+              onClick={() => void removePicked()}
+              disabled={picked.size === 0}
+              aria-label={`Borrar ${picked.size}`}
+            >
+              <TrashIcon size={22} />
+              <span>{picked.size === 0 ? 'Borrar' : `Borrar ${picked.size}`}</span>
+            </button>
+          </nav>
+        ) : (
         <nav className="action-bar" aria-label="Acciones">
           <button
             type="button"
@@ -250,6 +338,7 @@ export default function App() {
             <span>Tema</span>
           </button>
         </nav>
+        )}
       </aside>
 
       <section className="main">
@@ -278,7 +367,16 @@ export default function App() {
             {error && <p style={{ color: 'var(--danger)' }}>{error}</p>}
           </div>
         )}
-        {toast && <div className="toast">{toast}</div>}
+        {toast && (
+          <div className="toast" role="status">
+            <span>{toast.message}</span>
+            {toast.actionLabel && toast.onAction && (
+              <button type="button" className="toast-action" onClick={toast.onAction}>
+                {toast.actionLabel}
+              </button>
+            )}
+          </div>
+        )}
       </section>
 
       {importOpen && (
@@ -288,11 +386,9 @@ export default function App() {
           onFinish={(result) => {
             setImportOpen(false)
             const total = result.added + result.updated
-            setToast(
-              total === 0
+            setToast({ message: total === 0
                 ? 'No había nada nuevo para importar'
-                : `${total} ${total === 1 ? 'letra importada' : 'letras importadas'}`,
-            )
+                : `${total} ${total === 1 ? 'letra importada' : 'letras importadas'}` })
           }}
           onClose={() => setImportOpen(false)}
         />

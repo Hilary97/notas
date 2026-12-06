@@ -229,6 +229,18 @@ button {
   color: #fff;
 }
 
+.action.danger {
+  flex-grow: 1.1;
+  background: var(--danger);
+  color: #1a0d12;
+  font-weight: 600;
+}
+
+.action.danger:disabled {
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  color: var(--text-faint);
+}
+
 @media (hover: hover) {
   .action:hover {
     background: var(--bg-elev-2);
@@ -306,11 +318,25 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-.search-meta span + span {
+.search-meta > :last-child {
   text-align: right;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.link-btn {
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  color: var(--accent);
+  font-size: 14.5px;
+  font-weight: 560;
+  margin: -6px -6px -6px 0;
+}
+
+.link-btn:active {
+  background: var(--accent-soft);
 }
 
 .tag-filter {
@@ -357,7 +383,9 @@ button {
 }
 
 .row {
-  display: block;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
   width: 100%;
   text-align: left;
   padding: 14px 16px;
@@ -380,6 +408,36 @@ button {
 .row[aria-selected='true'] {
   background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.row-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tick {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+}
+
+.tick.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.tick.on::after {
+  content: '';
+  width: 12px;
+  height: 6px;
+  border-left: 2.5px solid #fff;
+  border-bottom: 2.5px solid #fff;
+  transform: rotate(-45deg) translate(1px, -2px);
 }
 
 .row-title {
@@ -856,6 +914,9 @@ mark {
 }
 
 .toast {
+  display: flex;
+  align-items: center;
+  gap: 14px;
   position: fixed;
   left: 50%;
   bottom: calc(18px + var(--safe-bottom));
@@ -868,6 +929,20 @@ mark {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
   font-size: 14.5px;
   z-index: 60;
+}
+
+.toast-action {
+  min-height: 38px;
+  padding: 0 10px;
+  margin-right: -6px;
+  border-radius: 9px;
+  color: var(--accent);
+  font-weight: 620;
+  font-size: 15px;
+}
+
+.toast-action:active {
+  background: var(--accent-soft);
 }
 
 .offline-dot {

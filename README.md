@@ -11,7 +11,7 @@ npm install
 npm run dev          # http://localhost:5173
 npm run build        # tsc + build de producción en dist/
 npm run preview      # sirve dist/ para probarlo como app instalada
-npm test             # 89 tests (buscador, almacenamiento, importadores, duplicados, UI)
+npm test             # 94 tests (buscador, almacenamiento, importadores, duplicados, borrado, UI)
 ```
 
 ## Usarla como app (PWA)
@@ -60,6 +60,15 @@ Cuando seleccionás una carpeta, el importador lee el `meta.json` de cada cuader
 - La última palabra se busca por prefijo mientras escribís (`canc` → `canción`), salvo que termines con espacio.
 - `"frase entre comillas"` busca texto contiguo.
 - Ranking: título > artista > etiquetas > letra.
+
+## Borrar letras
+
+- **Una**: abrí la letra → lápiz (✎) → **Borrar**.
+- **Varias**: en la lista tocá **Seleccionar**, marcá las que sobran y dale **Borrar N**. Después de borrar queda un aviso **Deshacer** por unos segundos.
+- **Todo un cuaderno**: tocá el chip del cuaderno (por ejemplo `Misa`), después **Seleccionar** → **Todas (N)** → **Borrar N**. Solo se borran las que están filtradas a la vista.
+- **Todo**: no hay botón; se hace borrando los datos del sitio (abajo) y volviendo a importar.
+
+Ojo: restaurar un backup JSON **no** deshace una importación de más, porque solo agrega y actualiza; nunca borra.
 
 ## En el teléfono
 

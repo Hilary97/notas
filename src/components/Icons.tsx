@@ -47,6 +47,14 @@ export function EditIcon({ size = 16 }: IconProps) {
   )
 }
 
+export function CheckIcon({ size = 16 }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <path d="m5 12.5 4.5 4.5L19 7" />
+    </svg>
+  )
+}
+
 export function TrashIcon({ size = 16 }: IconProps) {
   return (
     <svg {...base(size)}>

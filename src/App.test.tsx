@@ -472,4 +472,95 @@ describe('App', () => {
     // The header no longer holds action buttons.
     expect(container.querySelectorAll('.sidebar-head button')).toHaveLength(0)
   })
+
+  it('deletes several selected lyrics at once and restores them with undo', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+
+    await act(async () => {
+      click(byText('Seleccionar'))
+    })
+    await flush()
+    expect(container.querySelectorAll('.row .tick')).toHaveLength(2)
+
+    const rows = container.querySelectorAll('.row')
+    await act(async () => {
+      click(rows[0]!)
+      click(rows[1]!)
+    })
+    await flush()
+    expect(container.textContent).toContain('2 seleccionadas')
+
+    await act(async () => {
+      click(byText('Borrar 2'))
+    })
+    await flush()
+
+    expect(container.querySelectorAll('.row')).toHaveLength(0)
+    const store = await openSongStore('letras')
+    expect(await store.count()).toBe(0)
+    store.close()
+
+    await act(async () => {
+      click(byText('Deshacer'))
+    })
+    await flush()
+
+    expect(container.querySelectorAll('.row')).toHaveLength(2)
+    const restored = await openSongStore('letras')
+    expect(await restored.count()).toBe(2)
+    restored.close()
+    confirm.mockRestore()
+  })
+
+  it('cancels the selection without deleting anything', async () => {
+    await act(async () => {
+      click(byText('Seleccionar'))
+    })
+    await flush()
+    await act(async () => {
+      click(container.querySelectorAll('.row')[0]!)
+    })
+    await flush()
+    await act(async () => {
+      click(byText('Cancelar'))
+    })
+    await flush()
+
+    expect(container.querySelectorAll('.row .tick')).toHaveLength(0)
+    expect(container.querySelectorAll('.row')).toHaveLength(2)
+    const store = await openSongStore('letras')
+    expect(await store.count()).toBe(2)
+    store.close()
+  })
+
+  it('deletes every lyric of one notebook at once', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+
+    await act(async () => {
+      click(byText('pop'))
+    })
+    await flush()
+    expect(container.querySelectorAll('.row')).toHaveLength(1)
+
+    await act(async () => {
+      click(byText('Seleccionar'))
+    })
+    await flush()
+    await act(async () => {
+      click(byText('Todas (1)'))
+    })
+    await flush()
+    await act(async () => {
+      click(byText('Borrar 1'))
+    })
+    await flush()
+
+    expect(confirm).toHaveBeenCalled()
+    expect(container.textContent).toContain('1 letra borrada')
+    const store = await openSongStore('letras')
+    const left = await store.list()
+    store.close()
+    expect(left.map((song) => song.title)).toEqual(['Otra Canción'])
+    confirm.mockRestore()
+  })
 })
