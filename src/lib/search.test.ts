@@ -127,6 +127,24 @@ describe('search', () => {
     expect(search(index, 'cdl xyz')).toEqual([])
   })
 
+  it('matches initials when the title carries numbering or extra words in front', () => {
+    const messy = buildIndex([
+      song({ id: 'num', title: '01 - Corazón de Luna', updatedAt: 2 }),
+      song({ id: 'dash', title: 'Los Marcianos - Corazón de Luna', updatedAt: 1 }),
+    ])
+    expect(search(messy, 'cdl').map((h) => h.song.id).sort()).toEqual(['dash', 'num'])
+  })
+
+  it('matches initials that skip the connector words of the title', () => {
+    expect(search(index, 'cl').map((h) => h.song.id)).toContain('corazon')
+  })
+
+  it('keeps the shorthand when the title has a tail in brackets', () => {
+    const tail = buildIndex([song({ id: 'vivo', title: 'Corazón de Luna (en vivo)', updatedAt: 1 })])
+    expect(search(tail, 'cdl').map((h) => h.song.id)).toEqual(['vivo'])
+    expect(search(tail, 'clv').map((h) => h.song.id)).toEqual(['vivo'])
+  })
+
   it('does not match initials inside a quoted phrase', () => {
     expect(search(index, '"cdl"')).toEqual([])
     expect(search(index, '"llena" cdl').map((h) => h.song.id)).not.toContain('corazon')

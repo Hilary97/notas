@@ -11,7 +11,7 @@ npm install
 npm run dev          # http://localhost:5173
 npm run build        # tsc + build de producción en dist/
 npm run preview      # sirve dist/ para probarlo como app instalada
-npm test             # 109 tests (buscador, almacenamiento, importadores, duplicados, borrado, UI)
+npm test             # 112 tests (buscador, almacenamiento, importadores, duplicados, borrado, UI)
 ```
 
 ## Usarla como app (PWA)
@@ -59,6 +59,7 @@ Cuando seleccionás una carpeta, el importador lee el `meta.json` de cada cuader
 - Multi-palabra: primero exige todas las palabras; si no hay resultados, afloja a coincidencias parciales.
 - La última palabra se busca por prefijo mientras escribís (`canc` → `canción`), salvo que termines con espacio.
 - Siglas del título: una sola palabra con las iniciales de sus palabras encuentra la canción (`cdl` → `Corazón de Luna`, `cd` mientras tipeás). Después de un espacio dejan de aplicar.
+- Las siglas toleran títulos sucios: valen desde cualquier palabra (`01 - Corazón de Luna` y `Los Marcianos - Corazón de Luna` también responden a `cdl`) y pueden saltear conectores (`cl` → `Corazón de Luna`, `clv` → `Corazón de Luna (en vivo)`).
 - `"frase entre comillas"` busca texto contiguo.
 - Ranking por campo: título > siglas del título > artista > etiquetas > letra (un título que coincide por prefijo pesa menos que una sigla completa).
 

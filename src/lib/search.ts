@@ -27,7 +27,7 @@ export type SearchIndex = {
   postings: Map<string, Postings>
   /** Every indexed token, sorted, so prefix scans are a binary search. */
   tokens: string[]
-  /** Title initials per song ("Corazón de Luna" -> "cdl"), sorted for prefix scans. */
+  /** Title shorthands per song ("Corazón de Luna" -> "cdl", "cl"), sorted for prefix scans. */
   initials: { text: string; id: string }[]
   /** Song ids newest first, the natural order for an empty query. */
   order: string[]
@@ -83,18 +83,43 @@ export function buildIndex(songs: Song[]): SearchIndex {
     .map((song) => song.id)
 
   const initials = songs
-    .map((song) => ({ text: initialsOf(song.title), id: song.id }))
-    .filter((entry) => entry.text !== '')
+    .flatMap((song) => acronymsOf(song.title).map((text) => ({ text, id: song.id })))
     .sort((a, b) => (a.text < b.text ? -1 : a.text > b.text ? 1 : 0))
 
   return { songs: byId, docs, postings, tokens: [...postings.keys()].sort(), order, initials }
 }
 
-/** First letter of every title word, so a shorthand finds the song. */
-function initialsOf(title: string): string {
-  return tokenize(title)
-    .map((word) => word[0] ?? '')
-    .join('')
+/**
+ * Words a shorthand usually skips: articles, prepositions and conjunctions, so
+ * "Corazón de Luna" answers both to "cdl" and to "cl".
+ */
+const CONNECTORS = new Set([
+  'a', 'al', 'and', 'con', 'da', 'das', 'de', 'del', 'do', 'dos', 'e', 'el', 'en', 'la', 'las',
+  'lo', 'los', 'mi', 'o', 'of', 'para', 'por', 'que', 'su', 'the', 'tu', 'un', 'una', 'y',
+])
+
+/**
+ * Every shorthand a title answers to: the initials of each run of words that
+ * starts inside the title, with and without connector words. Imported titles
+ * often carry numbering or extra words in front ("01 - Corazón de Luna",
+ * "Los Marcianos - Corazón de Luna"), and a title with a tail
+ * ("Corazón de Luna (en vivo)") keeps its shorthand too.
+ */
+function acronymsOf(title: string): string[] {
+  const words = tokenize(title)
+  const out = new Set<string>()
+  for (let start = 0; start < words.length; start++) {
+    const run = words.slice(start)
+    add(run)
+    add(run.filter((word) => !CONNECTORS.has(word)))
+  }
+
+  function add(run: string[]) {
+    const shorthand = run.map((word) => word[0] ?? '').join('')
+    if (shorthand.length >= MIN_INITIALS_QUERY) out.add(shorthand)
+  }
+
+  return [...out]
 }
 
 type Term = { text: string; prefix: boolean }
