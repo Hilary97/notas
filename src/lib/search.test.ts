@@ -111,6 +111,58 @@ describe('search', () => {
     expect(hits[0]!.song.title).toBe('Corazón de Luna')
   })
 
+  it('finds a song by the initials of its title words', () => {
+    expect(search(index, 'cdl').map((h) => h.song.id)).toContain('corazon')
+  })
+
+  it('matches the initials as a prefix while typing', () => {
+    expect(search(index, 'cd').map((h) => h.song.id)).toContain('corazon')
+  })
+
+  it('does not match initials for a finished word after a trailing space', () => {
+    expect(search(index, 'cdl ')).toEqual([])
+  })
+
+  it('does not match initials with a multi-word query', () => {
+    expect(search(index, 'cdl xyz')).toEqual([])
+  })
+
+  it('does not match initials inside a quoted phrase', () => {
+    expect(search(index, '"cdl"')).toEqual([])
+    expect(search(index, '"llena" cdl').map((h) => h.song.id)).not.toContain('corazon')
+  })
+
+  it('does not use initials for a single typed character', () => {
+    expect(search(index, 'c').map((h) => h.song.id)).toEqual(['otra', 'corazon'])
+  })
+
+  it('folds accents on the first letter of a title word', () => {
+    const accented = buildIndex([
+      ...songs,
+      song({ id: 'arbol', title: 'Árbol de Luna', lyrics: 'sombra', tags: ['folk'], updatedAt: 0 }),
+    ])
+    expect(search(accented, 'adl').map((h) => h.song.id)).toEqual(['arbol'])
+    expect(search(accented, 'ad').map((h) => h.song.id)).toContain('arbol')
+    expect(search(accented, 'ÁD').map((h) => h.song.id)).toContain('arbol')
+  })
+
+  it('never lists a song twice when the word and the initials both match', () => {
+    const both = buildIndex([song({ id: 'both', title: 'Cd de Luna', lyrics: 'x', tags: [], updatedAt: 2 })])
+    expect(search(both, 'cd').map((h) => h.song.id)).toEqual(['both'])
+  })
+
+  it('ranks an exact title word over initials over an exact artist word', () => {
+    const rank = buildIndex([
+      song({ id: 'tit', title: 'Cdl de Noche', updatedAt: 3 }),
+      song({ id: 'ini', title: 'Corazón de Luna', updatedAt: 2 }),
+      song({ id: 'art', title: 'Otra Cosa', artist: 'Cdl', updatedAt: 1 }),
+    ])
+    const hits = search(rank, 'cdl')
+    expect(hits.map((h) => h.song.id)).toEqual(['tit', 'ini', 'art'])
+    expect(hits[1]!.score).toBeCloseTo(11.5, 5)
+    expect(hits[2]!.score).toBeCloseTo(11.2, 5)
+  })
+
   it('falls back to partial matches when no song has every word', () => {
     const hits = search(index, 'ciudad inexistente')
     expect(hits.map((h) => h.song.id)).toEqual(['corazon'])

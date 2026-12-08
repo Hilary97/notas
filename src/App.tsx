@@ -418,7 +418,8 @@ export default function App() {
             <h1>Tu cancionero, sin conexión</h1>
             <p>
               Todo se guarda en este dispositivo. Buscá por cualquier palabra de la letra, del título, del artista o de
-              las etiquetas: los acentos y las mayúsculas no importan.
+              las etiquetas: los acentos y las mayúsculas no importan. También por las iniciales del título: <kbd>cdl</kbd>{' '}
+              para «Corazón de Luna».
             </p>
             <p>
               Atajos: <kbd>/</kbd> para buscar, <kbd>↑</kbd> <kbd>↓</kbd> para recorrer, <kbd>Esc</kbd> para limpiar.

@@ -2,6 +2,12 @@ import type { Song } from '../types'
 import { normalize, tokenize } from './normalize'
 
 export const FIELD_WEIGHTS = { title: 12, artist: 8, tags: 6, body: 1 } as const
+/**
+ * Title shorthand ranks right below the title itself and above every other
+ * field, an exact artist word at the AND bonus (8 × 1.4 = 11.2) included.
+ */
+const INITIALS_WEIGHT = FIELD_WEIGHTS.title - 0.5
+const MIN_INITIALS_QUERY = 2
 const PREFIX_FACTOR = 0.6
 const AND_BONUS = 1.4
 const MAX_PREFIX_TOKENS = 500
@@ -21,6 +27,8 @@ export type SearchIndex = {
   postings: Map<string, Postings>
   /** Every indexed token, sorted, so prefix scans are a binary search. */
   tokens: string[]
+  /** Title initials per song ("Corazón de Luna" -> "cdl"), sorted for prefix scans. */
+  initials: { text: string; id: string }[]
   /** Song ids newest first, the natural order for an empty query. */
   order: string[]
 }
@@ -74,7 +82,19 @@ export function buildIndex(songs: Song[]): SearchIndex {
     .sort((a, b) => b.updatedAt - a.updatedAt || a.title.localeCompare(b.title))
     .map((song) => song.id)
 
-  return { songs: byId, docs, postings, tokens: [...postings.keys()].sort(), order }
+  const initials = songs
+    .map((song) => ({ text: initialsOf(song.title), id: song.id }))
+    .filter((entry) => entry.text !== '')
+    .sort((a, b) => (a.text < b.text ? -1 : a.text > b.text ? 1 : 0))
+
+  return { songs: byId, docs, postings, tokens: [...postings.keys()].sort(), order, initials }
+}
+
+/** First letter of every title word, so a shorthand finds the song. */
+function initialsOf(title: string): string {
+  return tokenize(title)
+    .map((word) => word[0] ?? '')
+    .join('')
 }
 
 type Term = { text: string; prefix: boolean }
@@ -150,6 +170,34 @@ function termMatches(index: SearchIndex, term: Term): Scored {
     }
   }
   return out
+}
+
+function initialsMatches(index: SearchIndex, prefix: string): Scored {
+  const out: Scored = new Map()
+  let lo = 0
+  let hi = index.initials.length
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1
+    if (index.initials[mid]!.text < prefix) lo = mid + 1
+    else hi = mid
+  }
+  for (let i = lo; i < index.initials.length; i++) {
+    const entry = index.initials[i]!
+    if (!entry.text.startsWith(prefix)) break
+    out.set(entry.id, INITIALS_WEIGHT)
+  }
+  return out
+}
+
+/**
+ * Initials are title shorthand, so they only apply to a single word still
+ * being typed: "cdl" finds "Corazón de Luna", while "cdl " does not.
+ */
+function initialsFor(index: SearchIndex, parsed: ParsedQuery): Scored {
+  if (parsed.phrases.length > 0 || parsed.terms.length !== 1) return new Map()
+  const term = parsed.terms[0]!
+  if (!term.prefix || term.text.length < MIN_INITIALS_QUERY) return new Map()
+  return initialsMatches(index, term.text)
 }
 
 function phraseMatches(index: SearchIndex, phrase: string): Scored {
@@ -238,18 +286,23 @@ export function search(index: SearchIndex, query: string, options: SearchOptions
   const relaxedMaps = parsed.items.map((item) =>
     'phrase' in item ? phraseMatches(index, item.phrase) : termMatches(index, item.term),
   )
-  if (relaxedMaps.every((map) => map.size === 0)) return []
+  const initials = initialsFor(index, parsed)
+  if (relaxedMaps.every((map) => map.size === 0) && initials.size === 0) return []
 
   // Three tiers, most precise first: every word exact, then the word being
   // typed may still be a prefix, and finally partial matches so a wrong extra
-  // word never hides the song the user meant.
+  // word never hides the song the user meant. Initials are added on top.
   const exact = intersect(exactMaps)
   const relaxed = exact.size > 0 ? exact : intersect(relaxedMaps)
   const scored = relaxed.size > 0 ? relaxed : union(relaxedMaps)
   const bonus = relaxed.size > 0 ? AND_BONUS : 1
 
-  return [...scored.entries()]
-    .map(([id, score]) => ({ id, score: score * bonus }))
+  const ranked = new Map<string, number>()
+  for (const [id, score] of scored) ranked.set(id, score * bonus)
+  for (const [id, weight] of initials) ranked.set(id, (ranked.get(id) ?? 0) + weight)
+
+  return [...ranked.entries()]
+    .map(([id, score]) => ({ id, score }))
     .sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score
       const songA = index.songs.get(a.id)!
