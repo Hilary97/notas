@@ -341,11 +341,52 @@ button {
 
 /* ---------- floating action (thumb corner) ---------- */
 
-.fab-dock {
+/* Idle thumb corner: a bar that only says "search", which lifts the real field
+   to the top edge when pressed, next to the floating button. */
+.bottom-dock {
   position: absolute;
-  right: calc(18px + var(--safe-right));
-  bottom: calc(18px + var(--safe-bottom));
+  left: calc(12px + var(--safe-left));
+  right: calc(12px + var(--safe-right));
+  bottom: calc(14px + var(--safe-bottom));
   z-index: 15;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.search-trigger {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-elev-2);
+  color: var(--text-faint);
+  font-size: 15.5px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.search-trigger:active {
+  background: color-mix(in srgb, var(--text) 10%, var(--bg-elev-2));
+}
+
+/* A live query is worth showing in the bar: the list is still narrowed by it. */
+.search-trigger[data-active='true'] {
+  color: var(--text);
+}
+
+.search-trigger-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fab-dock {
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -448,22 +489,34 @@ button {
   .app[data-searching='true'] .search {
     --search-pad: calc(8px + var(--safe-top));
   }
+
+  .app[data-searching='true'] .tag-filter {
+    padding-bottom: 6px;
+  }
 }
 
 /* ---------- search ---------- */
 
+/* The field only exists while the search is open: it takes the top edge so the
+   keyboard never covers what is being typed. */
 .search {
-  /* Air above the field. The dock and the keyboard state change it, and the
-     magnifier and the clear button ride along so they stay centred on the input. */
   --search-pad: 4px;
-  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   padding: var(--search-pad) calc(12px + var(--safe-right)) 10px calc(12px + var(--safe-left));
 }
 
-.search svg {
+.search-field {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.search-field svg {
   position: absolute;
-  left: calc(28px + var(--safe-left));
-  top: calc(19px + var(--search-pad));
+  left: 14px;
+  top: calc(50% - 8px);
   color: var(--text-faint);
   pointer-events: none;
 }
@@ -500,11 +553,24 @@ button {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-.search .clear {
+.search-cancel {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 4px 0 6px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 560;
+}
+
+.search-cancel:active {
+  color: var(--text);
+}
+
+.search-field .clear {
+  /* Centred in the 54px field: (54 - 44) / 2 = 5. */
   position: absolute;
-  right: calc(18px + var(--safe-right));
-  /* Centred in the 54px field: (54 - 44) / 2 = 5, plus the air above it. */
-  top: calc(5px + var(--search-pad));
+  right: 6px;
+  top: 5px;
   height: 44px;
   width: 44px;
   display: grid;
@@ -516,18 +582,18 @@ button {
   transition: background 0.12s, color 0.12s;
 }
 
-.search .clear svg {
+.search-field .clear svg {
   position: static;
   color: inherit;
 }
 
-.search .clear:active {
+.search-field .clear:active {
   background: color-mix(in srgb, var(--text) 22%, transparent);
   color: var(--text);
 }
 
 @media (hover: hover) {
-  .search .clear:hover {
+  .search-field .clear:hover {
     color: var(--text);
     background: color-mix(in srgb, var(--text) 16%, transparent);
   }

@@ -91,6 +91,16 @@ async function openMenu() {
   await flush()
 }
 
+// The field lives behind the bar in the thumb corner; pressing it lifts it to
+// the top edge, where the keyboard cannot cover what is being typed.
+async function openSearch() {
+  await act(async () => {
+    click(container.querySelector('[aria-label="Buscar en las letras"]')!)
+  })
+  await flush()
+  return container.querySelector<HTMLInputElement>('.search input')!
+}
+
 async function startSelection() {
   await openMenu()
   await act(async () => {
@@ -144,7 +154,7 @@ describe('App', () => {
   })
 
   it('counts the results on a line above the list while searching', async () => {
-    const input = container.querySelector<HTMLInputElement>('.search input')!
+    const input = await openSearch()
     await act(async () => {
       type(input, 'luna')
     })
@@ -154,7 +164,7 @@ describe('App', () => {
   })
 
   it('filters as you type and highlights the match', async () => {
-    const input = container.querySelector<HTMLInputElement>('.search input')!
+    const input = await openSearch()
     await act(async () => {
       type(input, 'ciudad')
     })
@@ -170,7 +180,7 @@ describe('App', () => {
     // Closing the keyboard re-lays out the whole sidebar, so by the time the
     // browser dispatches the tap's click the row has moved away. The tap must
     // still open the lyric the finger actually touched.
-    const input = container.querySelector<HTMLInputElement>('.search input')!
+    const input = await openSearch()
     await act(async () => {
       input.focus()
     })
@@ -232,7 +242,7 @@ describe('App', () => {
   })
 
   it('shows an empty state that explains the search', async () => {
-    const input = container.querySelector<HTMLInputElement>('.search input')!
+    const input = await openSearch()
     await act(async () => {
       type(input, 'zzzz')
     })
@@ -308,7 +318,7 @@ describe('App', () => {
     expect(container.querySelector('.reader pre')?.textContent).toContain('una luz sobre el río')
 
     // The new lyric is searchable right away and lives in IndexedDB.
-    const input = container.querySelector<HTMLInputElement>('.search input')!
+    const input = await openSearch()
     await act(async () => {
       type(input, 'rio')
     })
@@ -381,51 +391,59 @@ describe('App', () => {
     confirm.mockRestore()
   })
 
-  it('steps the floating action aside while the search field is in use', async () => {
-    const input = container.querySelector<HTMLInputElement>('.search input')!
-
-    expect(container.querySelector('.fab')).not.toBeNull()
-
-    await act(async () => {
-      input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
-    })
-    expect(container.querySelector('.fab')).toBeNull()
-
-    await act(async () => {
-      input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
-    })
-    expect(container.querySelector('.fab')).not.toBeNull()
-  })
-
-  it('keeps the search field at the top and clears the header while typing', async () => {
+  it('keeps the search behind a bar at the bottom and lifts the field to the top edge', async () => {
     const app = () => container.querySelector('.app')!
-    const input = container.querySelector<HTMLInputElement>('.search input')!
 
-    // The field and the tags sit in the top block, above the list, so focusing
-    // never moves them and the keyboard only takes room from the results.
+    // Idle: no field on screen, only a bar within thumb reach.
+    expect(container.querySelector('.search')).toBeNull()
+    expect(container.querySelector('.search-trigger')).not.toBeNull()
+    expect(container.querySelector('.bottom-dock')!.contains(container.querySelector('.fab'))).toBe(true)
+    expect(app().getAttribute('data-searching')).toBeNull()
+
+    const input = await openSearch()
+    expect(document.activeElement).toBe(input)
+    expect(app().getAttribute('data-searching')).toBe('true')
+    // The field takes the top edge, above the list, so the keyboard never
+    // covers what is being typed and nothing jumps under the thumb.
     const topBlock = container.querySelector('.sidebar')!.children[0]!
     expect(topBlock.contains(container.querySelector('.search'))).toBe(true)
     expect(topBlock.contains(container.querySelector('.list-wrap'))).toBe(false)
-
-    expect(app().getAttribute('data-searching')).toBeNull()
-
-    await act(async () => {
-      input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
-    })
-    expect(app().getAttribute('data-searching')).toBe('true')
+    expect(container.querySelector('.bottom-dock')).toBeNull()
 
     await act(async () => {
-      input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+      click(container.querySelector('.search-cancel')!)
     })
+    await flush()
+    expect(container.querySelector('.search')).toBeNull()
+    expect(container.querySelector('.search-trigger')).not.toBeNull()
     expect(app().getAttribute('data-searching')).toBeNull()
   })
 
-  it('focuses the search box when "/" is pressed', async () => {
-    const input = container.querySelector<HTMLInputElement>('.search input')!
-    input.blur()
+  it('shows the live query in the bar once the search closes', async () => {
+    const input = await openSearch()
+    await act(async () => {
+      type(input, 'luna')
+    })
+    await flush()
+    await act(async () => {
+      click(container.querySelector('.search-cancel')!)
+    })
+    await flush()
+
+    const bar = container.querySelector('.search-trigger')!
+    expect(bar.getAttribute('data-active')).toBe('true')
+    expect(bar.textContent).toContain('luna')
+    // The list is still narrowed, so the count stays on screen.
+    expect(container.querySelector('.results-meta')?.textContent).toContain('2 letras')
+  })
+
+  it('opens the search and focuses it when "/" is pressed', async () => {
     await act(async () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }))
     })
+    await flush()
+    const input = container.querySelector<HTMLInputElement>('.search input')
+    expect(input).not.toBeNull()
     expect(document.activeElement).toBe(input)
   })
 
@@ -651,8 +669,8 @@ describe('App', () => {
     expect(pills).toEqual(['Nueva letra', 'Importar'])
     expect(container.querySelector('[aria-label="Cerrar acciones"]')).not.toBeNull()
 
-    expect(container.querySelector('.search svg')).not.toBeNull()
-    expect(container.querySelector('.search [aria-label="Cambiar tema"]')).toBeNull()
+    expect(container.querySelector('.search-trigger svg')).not.toBeNull()
+    expect(container.querySelector('.search-trigger [aria-label="Cambiar tema"]')).toBeNull()
     expect([...container.querySelectorAll('.sidebar-head button')].map((button) => button.getAttribute('aria-label'))).toEqual([
       'Títulos más chicos',
       'Títulos más grandes',

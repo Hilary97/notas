@@ -25,7 +25,7 @@ export default function App() {
   const [editor, setEditor] = useState<EditorState>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [selecting, setSelecting] = useState(false)
-  const [searchFocused, setSearchFocused] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [toast, setToast] = useState<Toast | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -103,6 +103,12 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    // Opening the search moves the field to the top edge and raises the
+    // keyboard, so hand the caret over as soon as the field exists.
+    if (searchOpen) searchRef.current?.focus()
+  }, [searchOpen])
+
+  useEffect(() => {
     // Changing the filter or the query changes what "todas" means, so start over.
     setPicked(new Set())
   }, [query, tagFilter])
@@ -129,8 +135,9 @@ export default function App() {
 
   const select = useCallback((id: string) => {
     // Picking a result ends the search: closing the keyboard gives the lyrics
-    // back the whole screen and drops the field into the thumb zone again.
-    searchRef.current?.blur()
+    // back the whole screen and the bar returns to the thumb corner. The query
+    // stays on, so coming back to the list keeps the same results.
+    setSearchOpen(false)
     setSelectedId(id)
     setMobileView('reader')
   }, [])
@@ -228,6 +235,7 @@ export default function App() {
 
       if (event.key === '/' && !typing && !meta) {
         event.preventDefault()
+        setSearchOpen(true)
         searchRef.current?.focus()
         return
       }
@@ -253,7 +261,8 @@ export default function App() {
   const onSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
       event.preventDefault()
-      setQuery('')
+      if (query !== '') setQuery('')
+      else setSearchOpen(false)
       return
     }
     if (event.key === 'ArrowDown') {
@@ -270,7 +279,7 @@ export default function App() {
   }
 
   return (
-    <div className="app" data-view={mobileView} data-searching={searchFocused ? 'true' : undefined}>
+    <div className="app" data-view={mobileView} data-searching={searchOpen ? 'true' : undefined}>
       <aside className="sidebar">
         <div className="top-block">
           {selecting ? (
@@ -384,27 +393,32 @@ export default function App() {
             </div>
           )}
 
-          <div className="search">
-            <SearchIcon />
-            <input
-              ref={searchRef}
-              type="search"
-              value={query}
-              placeholder="Buscar en las letras…"
-              aria-label="Buscar"
-              spellCheck={false}
-              autoComplete="off"
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={onSearchKeyDown}
-              onFocus={() => setSearchFocused(true)}
-              onBlur={() => setSearchFocused(false)}
-            />
-            {query !== '' && (
-              <button type="button" className="clear" onClick={() => setQuery('')} aria-label="Limpiar búsqueda">
-                <XIcon size={20} />
+          {searchOpen && (
+            <div className="search">
+              <div className="search-field">
+                <SearchIcon />
+                <input
+                  ref={searchRef}
+                  type="search"
+                  value={query}
+                  placeholder="Buscar en las letras…"
+                  aria-label="Buscar"
+                  spellCheck={false}
+                  autoComplete="off"
+                  onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={onSearchKeyDown}
+                />
+                {query !== '' && (
+                  <button type="button" className="clear" onClick={() => setQuery('')} aria-label="Limpiar búsqueda">
+                    <XIcon size={20} />
+                  </button>
+                )}
+              </div>
+              <button type="button" className="search-cancel" onClick={() => setSearchOpen(false)}>
+                Cancelar
               </button>
-            )}
-          </div>
+            </div>
+          )}
 
           {tags.length > 0 && (
             <div className="tag-filter">
@@ -466,50 +480,63 @@ export default function App() {
               {picked.size === 0 ? 'Borrar' : `Borrar ${picked.size}`}
             </button>
           </div>
-        ) : searchFocused ? null : (
-          // Creating is the one action that deserves a permanent target: it
-          // floats in the thumb corner over the list and opens the two ways in.
-          <div className="fab-dock" ref={fabRef}>
-            {fabOpen && (
-              <>
-                <button
-                  type="button"
-                  className="fab-pill"
-                  aria-label="Nueva letra"
-                  onClick={() => {
-                    setFabOpen(false)
-                    setEditor({ song: null })
-                  }}
-                >
-                  <PlusIcon size={18} />
-                  <span>Nueva</span>
-                </button>
-                <button
-                  type="button"
-                  className="fab-pill"
-                  aria-label="Importar"
-                  onClick={() => {
-                    setFabOpen(false)
-                    setImportOpen(true)
-                  }}
-                >
-                  <UploadIcon size={18} />
-                  <span>Importar</span>
-                </button>
-              </>
-            )}
+        ) : searchOpen ? null : (
+          // The thumb corner holds the two things reached for constantly: the
+          // search bar, which lifts the field to the top edge when pressed, and
+          // the floating button that opens the two ways of adding a lyric.
+          <div className="bottom-dock">
             <button
               type="button"
-              className="fab"
-              aria-label={fabOpen ? 'Cerrar acciones' : 'Crear o importar'}
-              aria-expanded={fabOpen || undefined}
-              onClick={() => {
-                setMenuOpen(false)
-                setFabOpen((open) => !open)
-              }}
+              className="search-trigger"
+              aria-label="Buscar en las letras"
+              data-active={query.trim() !== '' ? 'true' : undefined}
+              onClick={() => setSearchOpen(true)}
             >
-              {fabOpen ? <XIcon size={24} /> : <PlusIcon size={26} />}
+              <SearchIcon size={18} />
+              <span className="search-trigger-text">{query.trim() !== '' ? query : 'Buscar en las letras…'}</span>
             </button>
+            <div className="fab-dock" ref={fabRef}>
+              {fabOpen && (
+                <>
+                  <button
+                    type="button"
+                    className="fab-pill"
+                    aria-label="Nueva letra"
+                    onClick={() => {
+                      setFabOpen(false)
+                      setEditor({ song: null })
+                    }}
+                  >
+                    <PlusIcon size={18} />
+                    <span>Nueva</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="fab-pill"
+                    aria-label="Importar"
+                    onClick={() => {
+                      setFabOpen(false)
+                      setImportOpen(true)
+                    }}
+                  >
+                    <UploadIcon size={18} />
+                    <span>Importar</span>
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                className="fab"
+                aria-label={fabOpen ? 'Cerrar acciones' : 'Crear o importar'}
+                aria-expanded={fabOpen || undefined}
+                onClick={() => {
+                  setMenuOpen(false)
+                  setFabOpen((open) => !open)
+                }}
+              >
+                {fabOpen ? <XIcon size={24} /> : <PlusIcon size={26} />}
+              </button>
+            </div>
           </div>
         )}
       </aside>

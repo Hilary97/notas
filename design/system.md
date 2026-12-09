@@ -144,12 +144,13 @@ beyond these colour transitions.
 | Component | Rule | Source |
 | --- | --- | --- |
 | Shell | `grid`, one column ≤ 820 px, `minmax(300px, 380px) 1fr` above 821 px | `src/styles.css` |
-| Top block | header, search field, tags and result line stay pinned while the list scrolls under a 26 px fade | `src/styles.css` |
+| Top block | header, tags and result line stay pinned while the list scrolls under a 26 px fade | `src/styles.css` |
+| Bottom dock | thumb corner: the 50 px search bar (pill, `--bg-elev-2`, floating shadow) plus the 58 px floating action, `14px` off the safe bottom | `src/styles.css` |
 | Sidebar head | brand and its counter on the left, title-size stepper and the `⋯` menu on the right | `src/styles.css` |
-| Search field | 54 px tall, `17px` text, leading magnifier at `left: 28px`, 44 px clear button inside | `src/styles.css` |
+| Search field | exists only while the search is open: 54 px tall, `17px` text, magnifier 14 px inside the field, 44 px clear button, `Cancelar` beside it; it takes the top edge so the keyboard never covers it | `src/styles.css` |
 | Results line | count above the list only while a query or a tag narrows it, `13.5px`, tabular numbers | `src/styles.css` |
 | Corner menu | `⋯` (42 × 34) opens a 190 px card with *Seleccionar*, *Exportar*, *Cambiar tema*; items 46 px tall | `src/styles.css` |
-| Floating action | 58 px accent circle, `18px` off the bottom-right safe corner, opens *Nueva* / *Importar* pills | `src/styles.css` |
+| Floating action | 58 px accent circle at the right end of the bottom dock, opens *Nueva* / *Importar* pills stacked upwards | `src/styles.css` |
 | Danger dock | selection mode only: *Ninguna* + *Borrar N* (54 px, `--danger`) at the bottom edge | `src/styles.css` |
 | Tag chips | horizontally scrolling row, 40 px tall pill, `aria-pressed="true"` = accent border + soft fill | `src/styles.css` |
 | Song row | full-width button, `14px 16px`, `14px` radius, 26 px custom tick on the left | `src/styles.css` |

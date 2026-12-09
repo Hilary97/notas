@@ -35,6 +35,9 @@ S8. «y detectar los duplicados»
 S9. «Implement the design artboard design/lectura-movil/03-buscador-arriba.html» · «Patrón móvil conocido y más canciones a la vista; el buscador queda lejos del pulgar y se pierde la firma «buscador abajo».»
     — La biblioteca adopta la dirección 03 de `design/lectura-movil/`: el buscador y las etiquetas quedan pegados al borde superior, la lista corre por debajo con un desvanecido, y no hay barra de acciones permanente. Crear e importar viven en un botón flotante de 58px que se despliega en dos pastillas; exportar y tema pasan a un menú «⋯»; la selección múltiple reemplaza el encabezado (cuenta + Todas/Ninguna + Cancelar) y baja un dock con Borrar N. Colores, tipografía, espaciado, radios y sombras salen de `design/system.md`.
 
+S10. «Ok deja el buscador de letra en la parte de abajo para que sea accesible para el pulgar, puedes degar solo un icono de barra y al preisonar aparece arriba con lo que se esta buscando para que no iterrumpa la vista cuando aparesca el teclado»
+    — El buscador deja de estar siempre arriba: en reposo es una barra-pastilla de 50 px en el rincón del pulgar (lupa + «Buscar en las letras…», y el texto buscado cuando hay una búsqueda activa). Al tocarla, el campo real sube al borde superior con `Cancelar` al lado y el encabezado se retira, de modo que el teclado no tapa lo que se escribe ni mueve la lista. `Cancelar` cierra el campo y devuelve la barra al rincón conservando la búsqueda; la × limpia el texto. Mientras se busca no hay rincón del pulgar.
+
 ## Tasks
 
 | ID | Spec | Ruta | Qué entrega | Commit |
@@ -49,6 +52,7 @@ S9. «Implement the design artboard design/lectura-movil/03-buscador-arriba.html
 | T9 | S7 | inline | Etiqueta de cuaderno en el importador (meta.json + carpeta relativa) | `1a887f8` |
 | T10 | S8 | inline | `lib/duplicates.ts`: duplicados por título, letra idéntica y letra casi idéntica + índice y presupuesto de performance | (ver L10) |
 | T8 | S2 | inline | Importador real: Znote (.znote = tar + Note.znel con HTML en CDATA), lectura de archivo, carpeta y multi-archivo | (ver L7) |
+| T12 | S10 | inline | Barra de búsqueda en el rincón del pulgar que levanta el campo al borde superior | (ver L28) |
 | T11 | S9 | inline | Dirección 03 del rediseño móvil: buscador arriba, FAB desplegable, menú «⋯», selección con dock inferior | (ver L27) |
 
 ## Log
@@ -100,3 +104,9 @@ L27. Evidencia T11: la dirección 03 quedó implementada en el stack real (React
     - Capturas reales (Chrome for Testing headless por CDP con `Emulation.setDeviceMetricsOverride` DPR 3 y `setSafeAreaInsetsOverride` 59/34): 440×956 con el botón desplegado, buscando «cdl» (1 letra, encabezado oculto), menú «⋯» abierto, selección con «Borrar 2», 320×568 lista y botón, y 1280×860 a dos paneles. Medido a 440×956: botón 58×58 a 52 px del borde inferior (18 + área segura 34), buscador a 109 px del top, y al llegar al final la última fila queda 130 px por encima del pie de la lista.
     - Desvíos conscientes del artboard: el botón flotante se despliega en Nueva e Importar (el artboard dibuja Exportar ahí pero su propio texto y S9 la mandan al menú), y el buscador sigue visible en modo selección para poder acotar la selección escribiendo.
     - Sin commit: el dueño pidió no commitear y revisar de a poco.
+
+L28. Evidencia T12 (S10): el campo de búsqueda ya no vive siempre arriba. En reposo, el rincón del pulgar tiene una barra-pastilla de 50 px (lupa + «Buscar en las letras…», o el texto de la búsqueda activa en color pleno vía `data-active`) y el botón flotante de 58 px; al tocar la barra se abre el campo real en el borde superior con `Cancelar` al lado, se oculta el encabezado y el foco va al input por efecto de React. `Cancelar` cierra el campo y devuelve la barra conservando la búsqueda; `Esc` limpia y, si ya estaba vacío, cierra; la × limpia. Elegir un resultado también cierra el campo (el query queda aplicado) y `/` abre y enfoca desde cualquier lado.
+    - CSS: `.search` pasó a fila flex con `.search-field` interno (la lupa y la × se posicionan dentro del campo, no del contenedor), se sumaron `.search-cancel`, `.bottom-dock` y `.search-trigger`, y `.fab-dock` dejó de ser absoluto porque ahora es el extremo derecho del dock inferior. `searchFocused` desapareció: `data-searching` sigue a `searchOpen`.
+    - Verificación: RED observado (con `git stash` del código previo, la suite de App falla 8 de 28), luego `npx vitest run` → 9 archivos, 113 tests verdes (28 en App, con dos pruebas nuevas: la barra del rincón levanta el campo al borde superior y `Cancelar` la devuelve; la barra muestra el query vivo junto a la cuenta de resultados), `npx tsc --noEmit` limpio, `npm run build` + `node scripts/check-offline.mjs` ✓ (14 entradas, 324 KiB).
+    - Capturas reales a 440×956 (insets 59/34): inicio con la barra y el botón, búsqueda «cdl» con el campo arriba y el teclado simulado (encabezado fuera, «1 letra»), barra mostrando «cdl» tras `Cancelar` (data-active, meta «1 letra»), botón desplegado sobre la barra (pastillas a 738–784 px, barra y botón a 850–908), selección con dock de borrado, y 320×568. Medido: barra 348×50 y botón 58×58 con 48 px hasta el borde inferior (14 + área segura 34); la última fila queda 130 px por encima del pie de la lista.
+    - Sin commit todavía: queda a la espera de que el dueño lo pruebe en el teléfono.
