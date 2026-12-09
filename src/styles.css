@@ -359,25 +359,52 @@ button {
 .search-trigger {
   flex: 1 1 auto;
   min-width: 0;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 10px;
   height: 50px;
-  padding: 0 16px;
+  padding-right: 3px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--bg-elev-2);
-  color: var(--text-faint);
-  font-size: 15.5px;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
 }
 
-.search-trigger:active {
-  background: color-mix(in srgb, var(--text) 10%, var(--bg-elev-2));
+.search-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 100%;
+  padding: 0 6px 0 16px;
+  border-radius: 999px;
+  color: var(--text-faint);
+  font-size: 15.5px;
+}
+
+.search-open:active {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
 }
 
 /* A live query is worth showing in the bar: the list is still narrowed by it. */
-.search-trigger[data-active='true'] {
+.search-trigger[data-active='true'] .search-open {
+  color: var(--text);
+}
+
+/* Same 44 px target as the clear button inside the field. */
+.search-clear {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--text-dim);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.search-clear:active {
+  background: color-mix(in srgb, var(--text) 22%, transparent);
   color: var(--text);
 }
 

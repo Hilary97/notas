@@ -658,6 +658,31 @@ describe('App', () => {
     expect(smaller.disabled).toBe(false)
   })
 
+  it('clears the search from the bar without opening the field', async () => {
+    const input = await openSearch()
+    await act(async () => {
+      type(input, 'ciudad')
+    })
+    await flush()
+    await act(async () => {
+      click(container.querySelector('.search-cancel')!)
+    })
+    await flush()
+    expect(container.querySelectorAll('.row')).toHaveLength(1)
+
+    await act(async () => {
+      click(container.querySelector('.search-clear')!)
+    })
+    await flush()
+
+    // The filter drops where the thumb already is: the field stays closed and
+    // the keyboard never comes back.
+    expect(container.querySelectorAll('.row')).toHaveLength(2)
+    expect(container.querySelector('.search')).toBeNull()
+    expect(container.querySelector('.search-clear')).toBeNull()
+    expect(container.querySelector('.results-meta')).toBeNull()
+  })
+
   it('keeps creating and importing in a floating action and the rest in a menu', async () => {
     // No permanent bar: the list keeps the whole height between the search and
     // the bottom edge, and the floating button lives in the thumb corner.

@@ -485,16 +485,31 @@ export default function App() {
           // search bar, which lifts the field to the top edge when pressed, and
           // the floating button that opens the two ways of adding a lyric.
           <div className="bottom-dock">
-            <button
-              type="button"
-              className="search-trigger"
-              aria-label="Buscar en las letras"
-              data-active={query.trim() !== '' ? 'true' : undefined}
-              onClick={() => setSearchOpen(true)}
-            >
-              <SearchIcon size={18} />
-              <span className="search-trigger-text">{query.trim() !== '' ? query : 'Buscar en las letras…'}</span>
-            </button>
+            <div className="search-trigger" data-active={query.trim() !== '' ? 'true' : undefined}>
+              <button
+                type="button"
+                className="search-open"
+                aria-label="Buscar en las letras"
+                onClick={() => setSearchOpen(true)}
+              >
+                <SearchIcon size={18} />
+                <span className="search-trigger-text">
+                  {query.trim() !== '' ? query : 'Buscar en las letras…'}
+                </span>
+              </button>
+              {/* Clearing does not need the keyboard: the bar drops the filter
+                  where the thumb already is. */}
+              {query !== '' && (
+                <button
+                  type="button"
+                  className="search-clear"
+                  aria-label="Limpiar búsqueda"
+                  onClick={() => setQuery('')}
+                >
+                  <XIcon size={18} />
+                </button>
+              )}
+            </div>
             <div className="fab-dock" ref={fabRef}>
               {fabOpen && (
                 <>
