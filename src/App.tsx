@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CheckIcon, DownloadIcon, PlusIcon, SearchIcon, ThemeIcon, TrashIcon, UploadIcon, XIcon } from './components/Icons'
+import { MoreIcon, PlusIcon, SearchIcon, UploadIcon, XIcon } from './components/Icons'
 import { Editor } from './components/Editor'
 import { ImportDialog } from './components/ImportDialog'
 import { Reader } from './components/Reader'
@@ -28,7 +28,11 @@ export default function App() {
   const [searchFocused, setSearchFocused] = useState(false)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [toast, setToast] = useState<Toast | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [fabOpen, setFabOpen] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const fabRef = useRef<HTMLDivElement>(null)
 
   const index = useMemo(() => buildIndex(songs ?? []), [songs])
   const hits = useMemo(() => search(index, query), [index, query])
@@ -103,6 +107,26 @@ export default function App() {
     setPicked(new Set())
   }, [query, tagFilter])
 
+  useEffect(() => {
+    if (!menuOpen && !fabOpen) return
+    const onPointerDown = (event: Event) => {
+      const target = event.target as Node | null
+      if (menuOpen && !menuRef.current?.contains(target)) setMenuOpen(false)
+      if (fabOpen && !fabRef.current?.contains(target)) setFabOpen(false)
+    }
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setMenuOpen(false)
+      setFabOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onEscape)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onEscape)
+    }
+  }, [menuOpen, fabOpen])
+
   const select = useCallback((id: string) => {
     // Picking a result ends the search: closing the keyboard gives the lyrics
     // back the whole screen and drops the field into the thumb zone again.
@@ -142,8 +166,6 @@ export default function App() {
   }, [])
 
   const visibleIds = useMemo(() => visible.map((hit) => hit.song.id), [visible])
-  const allPicked = visibleIds.length > 0 && visibleIds.every((id) => picked.has(id))
-
   const toggleAllVisible = useCallback(() => {
     setPicked((current) => {
       const everyOne = visibleIds.length > 0 && visibleIds.every((id) => current.has(id))
@@ -250,156 +272,245 @@ export default function App() {
   return (
     <div className="app" data-view={mobileView} data-searching={searchFocused ? 'true' : undefined}>
       <aside className="sidebar">
-        <div className="sidebar-head">
-          <div className="brand">
-            Letras <small>{songs ? songs.length : '–'}</small>
-          </div>
-          <div className="list-font-control" role="group" aria-label="Tamaño de los títulos">
-            <button
-              type="button"
-              onClick={() =>
-                setPrefs((current) => ({
-                  ...current,
-                  listFontSize: Math.max(MIN_LIST_FONT_SIZE, current.listFontSize - 1),
-                }))
-              }
-              disabled={prefs.listFontSize <= MIN_LIST_FONT_SIZE}
-              aria-label="Títulos más chicos"
-              title="Títulos más chicos"
-            >
-              A−
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setPrefs((current) => ({
-                  ...current,
-                  listFontSize: Math.min(MAX_LIST_FONT_SIZE, current.listFontSize + 1),
-                }))
-              }
-              disabled={prefs.listFontSize >= MAX_LIST_FONT_SIZE}
-              aria-label="Títulos más grandes"
-              title="Títulos más grandes"
-            >
-              A+
-            </button>
-          </div>
-        </div>
-
-        <div className="search">
-          <SearchIcon />
-          <input
-            ref={searchRef}
-            type="search"
-            value={query}
-            placeholder="Buscar en las letras…"
-            aria-label="Buscar"
-            spellCheck={false}
-            autoComplete="off"
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={onSearchKeyDown}
-            onFocus={() => setSearchFocused(true)}
-            onBlur={() => setSearchFocused(false)}
-          />
-          {query !== '' && (
-            <button type="button" className="clear" onClick={() => setQuery('')} aria-label="Limpiar búsqueda">
-              <XIcon size={20} />
-            </button>
+        <div className="top-block">
+          {selecting ? (
+            <div className="sel-head">
+              <span className="sel-count">
+                {picked.size} {picked.size === 1 ? 'seleccionada' : 'seleccionadas'}
+              </span>
+              <div className="head-tools">
+                <button type="button" className="ghost" onClick={toggleAllVisible}>
+                  Todas ({visible.length})
+                </button>
+                <button type="button" className="ghost plain" onClick={exitSelection}>
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="sidebar-head">
+              <div className="brand">
+                Letras <small>{songs ? songs.length : '–'}</small>
+              </div>
+              <div className="head-tools">
+                <div className="list-font-control" role="group" aria-label="Tamaño de los títulos">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPrefs((current) => ({
+                        ...current,
+                        listFontSize: Math.max(MIN_LIST_FONT_SIZE, current.listFontSize - 1),
+                      }))
+                    }
+                    disabled={prefs.listFontSize <= MIN_LIST_FONT_SIZE}
+                    aria-label="Títulos más chicos"
+                    title="Títulos más chicos"
+                  >
+                    A−
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPrefs((current) => ({
+                        ...current,
+                        listFontSize: Math.min(MAX_LIST_FONT_SIZE, current.listFontSize + 1),
+                      }))
+                    }
+                    disabled={prefs.listFontSize >= MAX_LIST_FONT_SIZE}
+                    aria-label="Títulos más grandes"
+                    title="Títulos más grandes"
+                  >
+                    A+
+                  </button>
+                </div>
+                {/* Exporting, the theme and selecting do not earn a permanent
+                    button: they live one tap away in the corner menu. */}
+                <div className="menu-wrap" ref={menuRef}>
+                  <button
+                    type="button"
+                    className="more"
+                    aria-label="Más acciones"
+                    aria-expanded={menuOpen || undefined}
+                    onClick={() => {
+                      setFabOpen(false)
+                      setMenuOpen((open) => !open)
+                    }}
+                  >
+                    <MoreIcon size={18} />
+                  </button>
+                  {menuOpen && (
+                    <div className="menu" role="menu">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="menu-item"
+                        onClick={() => {
+                          setMenuOpen(false)
+                          setSelecting(true)
+                          setPicked(new Set())
+                        }}
+                      >
+                        Seleccionar
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="menu-item"
+                        onClick={() => {
+                          setMenuOpen(false)
+                          void exportBackup()
+                        }}
+                      >
+                        Exportar
+                      </button>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="menu-item"
+                        onClick={() => {
+                          setMenuOpen(false)
+                          setPrefs((current) => ({
+                            ...current,
+                            theme: current.theme === 'dark' ? 'light' : 'dark',
+                          }))
+                        }}
+                      >
+                        Cambiar tema
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
           )}
-        </div>
 
-        <div className="search-meta">
-          <span>
-            {selecting
-              ? `${picked.size} ${picked.size === 1 ? 'seleccionada' : 'seleccionadas'}${tagFilter ? ` en «${tagFilter}»` : ''}`
-              : `${visible.length} ${visible.length === 1 ? 'letra' : 'letras'}${tagFilter ? ` en ${tagFilter}` : ''}`}
-          </span>
-          {!selecting && visible.length > 0 && (
-            <button type="button" className="link-btn" onClick={() => { setSelecting(true); setPicked(new Set()) }}>
-              Seleccionar
-            </button>
-          )}
-        </div>
-
-        {tags.length > 0 && (
-          <div className="tag-filter">
-            {tags.map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                className="chip"
-                aria-pressed={tagFilter === tag}
-                onClick={() => setTagFilter((current) => (current === tag ? null : tag))}
-              >
-                {tag}
+          <div className="search">
+            <SearchIcon />
+            <input
+              ref={searchRef}
+              type="search"
+              value={query}
+              placeholder="Buscar en las letras…"
+              aria-label="Buscar"
+              spellCheck={false}
+              autoComplete="off"
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={onSearchKeyDown}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
+            />
+            {query !== '' && (
+              <button type="button" className="clear" onClick={() => setQuery('')} aria-label="Limpiar búsqueda">
+                <XIcon size={20} />
               </button>
-            ))}
+            )}
           </div>
-        )}
 
-        <SongList
-          hits={visible}
-          selectedId={selectedId}
-          loading={songs === null && !error}
-          error={error}
-          query={query}
-          activeTags={tagFilter ? [tagFilter] : []}
-          selecting={selecting}
-          picked={picked}
-          onSelect={select}
-          onTogglePick={togglePick}
-        />
+          {tags.length > 0 && (
+            <div className="tag-filter">
+              {tags.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  className="chip"
+                  aria-pressed={tagFilter === tag}
+                  onClick={() => setTagFilter((current) => (current === tag ? null : tag))}
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {!selecting && (query.trim() !== '' || tagFilter !== null) && (
+            <div className="results-meta">
+              {`${visible.length} ${visible.length === 1 ? 'letra' : 'letras'}${
+                tagFilter ? ` en «${tagFilter}»` : ''
+              }`}
+            </div>
+          )}
+        </div>
+
+        <div className="list-wrap">
+          <SongList
+            hits={visible}
+            selectedId={selectedId}
+            loading={songs === null && !error}
+            error={error}
+            query={query}
+            activeTags={tagFilter ? [tagFilter] : []}
+            selecting={selecting}
+            picked={picked}
+            onSelect={select}
+            onTogglePick={togglePick}
+          />
+        </div>
 
         {selecting ? (
-          <nav className="action-bar" aria-label="Borrar letras">
-            <button type="button" className="action" onClick={exitSelection}>
-              <XIcon size={22} />
-              <span>Cancelar</span>
-            </button>
-            <button type="button" className="action" onClick={toggleAllVisible}>
-              <CheckIcon size={22} />
-              <span>{allPicked ? 'Ninguna' : `Todas (${visible.length})`}</span>
+          <div className="danger-dock" role="group" aria-label="Borrar letras">
+            <button
+              type="button"
+              className="ghost"
+              onClick={() => setPicked(new Set())}
+              disabled={picked.size === 0}
+            >
+              Ninguna
             </button>
             <button
               type="button"
-              className="action danger"
+              className="danger-btn"
               onClick={() => void removePicked()}
               disabled={picked.size === 0}
               aria-label={`Borrar ${picked.size}`}
             >
-              <TrashIcon size={22} />
-              <span>{picked.size === 0 ? 'Borrar' : `Borrar ${picked.size}`}</span>
+              {picked.size === 0 ? 'Borrar' : `Borrar ${picked.size}`}
             </button>
-          </nav>
-        ) : (
-        <nav className={searchFocused ? 'action-bar is-search-open' : 'action-bar'} aria-label="Acciones">
-          <button
-            type="button"
-            className="action primary"
-            onClick={() => setEditor({ song: null })}
-            aria-label="Nueva letra"
-          >
-            <PlusIcon size={24} />
-            <span>Nueva</span>
-          </button>
-          <button type="button" className="action" onClick={() => setImportOpen(true)} aria-label="Importar">
-            <UploadIcon size={24} />
-            <span>Importar</span>
-          </button>
-          <button type="button" className="action" onClick={exportBackup} aria-label="Exportar">
-            <DownloadIcon size={24} />
-            <span>Exportar</span>
-          </button>
-          <button
-            type="button"
-            className="action"
-            onClick={() => setPrefs((current) => ({ ...current, theme: current.theme === 'dark' ? 'light' : 'dark' }))}
-            aria-label="Cambiar tema"
-          >
-            <ThemeIcon size={24} />
-            <span>Tema</span>
-          </button>
-        </nav>
+          </div>
+        ) : searchFocused ? null : (
+          // Creating is the one action that deserves a permanent target: it
+          // floats in the thumb corner over the list and opens the two ways in.
+          <div className="fab-dock" ref={fabRef}>
+            {fabOpen && (
+              <>
+                <button
+                  type="button"
+                  className="fab-pill"
+                  aria-label="Nueva letra"
+                  onClick={() => {
+                    setFabOpen(false)
+                    setEditor({ song: null })
+                  }}
+                >
+                  <PlusIcon size={18} />
+                  <span>Nueva</span>
+                </button>
+                <button
+                  type="button"
+                  className="fab-pill"
+                  aria-label="Importar"
+                  onClick={() => {
+                    setFabOpen(false)
+                    setImportOpen(true)
+                  }}
+                >
+                  <UploadIcon size={18} />
+                  <span>Importar</span>
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className="fab"
+              aria-label={fabOpen ? 'Cerrar acciones' : 'Crear o importar'}
+              aria-expanded={fabOpen || undefined}
+              onClick={() => {
+                setMenuOpen(false)
+                setFabOpen((open) => !open)
+              }}
+            >
+              {fabOpen ? <XIcon size={24} /> : <PlusIcon size={26} />}
+            </button>
+          </div>
         )}
       </aside>
 
@@ -425,7 +536,8 @@ export default function App() {
               Atajos: <kbd>/</kbd> para buscar, <kbd>↑</kbd> <kbd>↓</kbd> para recorrer, <kbd>Esc</kbd> para limpiar.
             </p>
             <p>
-              <PlusIcon size={14} /> “Nueva” para crear una letra, “Importar” para traer tu archivo HTML.
+              <PlusIcon size={14} /> El botón redondo del rincón abre “Nueva” para crear una letra o “Importar” para
+              traer tu archivo HTML.
             </p>
             {error && <p style={{ color: 'var(--danger)' }}>{error}</p>}
           </div>

@@ -75,6 +75,30 @@ function byText(text: string): Element {
   return found
 }
 
+// Creating and importing live behind the floating button in the thumb corner.
+async function openFab() {
+  await act(async () => {
+    click(container.querySelector('[aria-label="Crear o importar"]')!)
+  })
+  await flush()
+}
+
+// Everything else (selecting, exporting, the theme) lives behind the corner menu.
+async function openMenu() {
+  await act(async () => {
+    click(container.querySelector('[aria-label="Más acciones"]')!)
+  })
+  await flush()
+}
+
+async function startSelection() {
+  await openMenu()
+  await act(async () => {
+    click(byText('Seleccionar'))
+  })
+  await flush()
+}
+
 beforeEach(async () => {
   localStorage.clear()
   const store = await openSongStore('letras')
@@ -113,7 +137,20 @@ describe('App', () => {
     const rows = container.querySelectorAll('.row')
     expect(rows).toHaveLength(2)
     expect(container.textContent).toContain('Corazón de Luna')
-    expect(container.textContent).toContain('2 letras')
+    // The counter rides with the brand; the results line only shows up once a
+    // query or a tag narrows the list.
+    expect(container.querySelector('.brand small')?.textContent).toBe('2')
+    expect(container.querySelector('.results-meta')).toBeNull()
+  })
+
+  it('counts the results on a line above the list while searching', async () => {
+    const input = container.querySelector<HTMLInputElement>('.search input')!
+    await act(async () => {
+      type(input, 'luna')
+    })
+    await flush()
+
+    expect(container.querySelector('.results-meta')?.textContent).toContain('2 letras')
   })
 
   it('filters as you type and highlights the match', async () => {
@@ -246,6 +283,7 @@ describe('App', () => {
   })
 
   it('creates a new lyric from the editor and keeps it after reload', async () => {
+    await openFab()
     await act(async () => {
       click(byText('Nueva'))
     })
@@ -284,6 +322,7 @@ describe('App', () => {
   })
 
   it('shows an error instead of saving a lyric without a title', async () => {
+    await openFab()
     await act(async () => {
       click(byText('Nueva'))
     })
@@ -342,30 +381,31 @@ describe('App', () => {
     confirm.mockRestore()
   })
 
-  it('hides the bottom bar while the search field is in use', async () => {
+  it('steps the floating action aside while the search field is in use', async () => {
     const input = container.querySelector<HTMLInputElement>('.search input')!
-    const bar = () => container.querySelector('.action-bar')!
 
-    expect(bar().className).not.toContain('is-search-open')
+    expect(container.querySelector('.fab')).not.toBeNull()
 
-    await act(async () => {
-      input.dispatchEvent(new FocusEvent('focus', { bubbles: false }))
-    })
-    // React listens to focusin, so dispatch it on the element itself.
     await act(async () => {
       input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
     })
-    expect(container.querySelector('.action-bar')!.className).toContain('is-search-open')
+    expect(container.querySelector('.fab')).toBeNull()
 
     await act(async () => {
       input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
     })
-    expect(container.querySelector('.action-bar')!.className).not.toContain('is-search-open')
+    expect(container.querySelector('.fab')).not.toBeNull()
   })
 
-  it('lifts the search field to the top while the keyboard is up', async () => {
+  it('keeps the search field at the top and clears the header while typing', async () => {
     const app = () => container.querySelector('.app')!
     const input = container.querySelector<HTMLInputElement>('.search input')!
+
+    // The field and the tags sit in the top block, above the list, so focusing
+    // never moves them and the keyboard only takes room from the results.
+    const topBlock = container.querySelector('.sidebar')!.children[0]!
+    expect(topBlock.contains(container.querySelector('.search'))).toBe(true)
+    expect(topBlock.contains(container.querySelector('.list-wrap'))).toBe(false)
 
     expect(app().getAttribute('data-searching')).toBeNull()
 
@@ -390,6 +430,7 @@ describe('App', () => {
   })
 
   it('imports lyrics from pasted HTML after showing a preview', async () => {
+    await openFab()
     await act(async () => {
       click(container.querySelector('[aria-label="Importar"]')!)
     })
@@ -422,6 +463,7 @@ describe('App', () => {
   })
 
   it('restores a JSON backup pasted into the importer', async () => {
+    await openFab()
     await act(async () => {
       click(container.querySelector('[aria-label="Importar"]')!)
     })
@@ -450,6 +492,7 @@ describe('App', () => {
   })
 
   it('imports a Znote notebook picked with the file selector', async () => {
+    await openFab()
     await act(async () => {
       click(container.querySelector('[aria-label="Importar"]')!)
     })
@@ -483,6 +526,7 @@ describe('App', () => {
   })
 
   it('tags imported lyrics with the notebook they came from', async () => {
+    await openFab()
     await act(async () => {
       click(container.querySelector('[aria-label="Importar"]')!)
     })
@@ -517,6 +561,7 @@ describe('App', () => {
   })
 
   it('flags a song that is already in the library by title', async () => {
+    await openFab()
     await act(async () => {
       click(container.querySelector('[aria-label="Importar"]')!)
     })
@@ -538,6 +583,7 @@ describe('App', () => {
   })
 
   it('flags the second copy of the same lyrics inside one import', async () => {
+    await openFab()
     await act(async () => {
       click(container.querySelector('[aria-label="Importar"]')!)
     })
@@ -594,28 +640,45 @@ describe('App', () => {
     expect(smaller.disabled).toBe(false)
   })
 
-  it('keeps the main actions in a bottom bar for the thumb', () => {
-    const bar = container.querySelector('.action-bar')
-    expect(bar).not.toBeNull()
-    const labels = [...bar!.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'))
-    expect(labels).toEqual(['Nueva letra', 'Importar', 'Exportar', 'Cambiar tema'])
-    // The head keeps only the title-size steppers; the theme lives in the bar.
+  it('keeps creating and importing in a floating action and the rest in a menu', async () => {
+    // No permanent bar: the list keeps the whole height between the search and
+    // the bottom edge, and the floating button lives in the thumb corner.
+    expect(container.querySelector('.action-bar')).toBeNull()
+    expect(container.querySelector('[aria-label="Crear o importar"]')).not.toBeNull()
+
+    await openFab()
+    const pills = [...container.querySelectorAll('.fab-pill')].map((pill) => pill.getAttribute('aria-label'))
+    expect(pills).toEqual(['Nueva letra', 'Importar'])
+    expect(container.querySelector('[aria-label="Cerrar acciones"]')).not.toBeNull()
+
     expect(container.querySelector('.search svg')).not.toBeNull()
     expect(container.querySelector('.search [aria-label="Cambiar tema"]')).toBeNull()
     expect([...container.querySelectorAll('.sidebar-head button')].map((button) => button.getAttribute('aria-label'))).toEqual([
       'Títulos más chicos',
       'Títulos más grandes',
+      'Más acciones',
+    ])
+
+    // Exporting, the theme and selecting moved to the corner menu.
+    expect(container.querySelector('.menu')).toBeNull()
+    await openMenu()
+    expect([...container.querySelectorAll('.menu-item')].map((item) => item.textContent)).toEqual([
+      'Seleccionar',
+      'Exportar',
+      'Cambiar tema',
     ])
   })
 
   it('deletes several selected lyrics at once and restores them with undo', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
 
-    await act(async () => {
-      click(byText('Seleccionar'))
-    })
-    await flush()
+    await startSelection()
     expect(container.querySelectorAll('.row .tick')).toHaveLength(2)
+    // Selecting replaces the header, so the floating action steps aside for the
+    // delete dock at the bottom edge.
+    expect(container.querySelector('.fab')).toBeNull()
+    expect(container.querySelector('.danger-dock')).not.toBeNull()
+    expect(container.querySelector('.sidebar-head')).toBeNull()
 
     const rows = container.querySelectorAll('.row')
     await act(async () => {
@@ -648,10 +711,7 @@ describe('App', () => {
   })
 
   it('cancels the selection without deleting anything', async () => {
-    await act(async () => {
-      click(byText('Seleccionar'))
-    })
-    await flush()
+    await startSelection()
     await act(async () => {
       click(container.querySelectorAll('.row')[0]!)
     })
@@ -677,10 +737,7 @@ describe('App', () => {
     await flush()
     expect(container.querySelectorAll('.row')).toHaveLength(1)
 
-    await act(async () => {
-      click(byText('Seleccionar'))
-    })
-    await flush()
+    await startSelection()
     await act(async () => {
       click(byText('Todas (1)'))
     })

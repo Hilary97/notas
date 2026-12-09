@@ -28,7 +28,7 @@ npm run build && node scripts/check-offline.mjs
 
 ## Importar tus letras
 
-Botón **Importar** (o arrastrá los archivos). Acepta:
+Botón **+** del rincón → **Importar** (o arrastrá los archivos). Acepta:
 
 - **Cuadernos Znote** (`.znote`): cada archivo es un tar con un `Note.znel` adentro; el título sale de `<ZTitle>` y el cuerpo en HTML del bloque `CDATA` se convierte en líneas de letra (una estrofa por bloque, líneas separadas donde había `<br>`). Podés seleccionar los 211 archivos de una vez con “Elegir archivos”, o la carpeta entera del cuaderno con “Elegir carpeta”. Las notas vacías o sin título se nombran con su primera línea y se pueden renombrar después.
 - **HTML**: detecta contenedores de canción (`div.song`, `.cancion`, `.letra`, `[data-song]`…), títulos con su letra debajo, bloques `<pre>` y páginas de una sola letra.
@@ -77,14 +77,15 @@ Ojo: restaurar un backup JSON **no** deshace una importación de más, porque so
 La interfaz es una sola columna en el teléfono (lista → lector con botón **‹** para volver) y dos paneles en pantalla ancha. Detalles pensados para iOS:
 
 - Alturas con `100dvh` y `env(safe-area-inset-*)`: nada queda debajo del notch, la barra de estado ni el indicador de inicio.
-- Controles grandes: botones de 52 px, filas y chips más altos, buscador de 54 px con texto de 17 px, e íconos de 24 px en la barra inferior. Sin `:hover` en pantallas táctiles, así no queda estado colgado al tocar.
+- Controles grandes: botones de 52 px, filas y chips más altos, buscador de 54 px con texto de 17 px, y un botón flotante de 58 px. Sin `:hover` en pantallas táctiles, así no queda estado colgado al tocar.
 - El buscador y los campos usan 16 px de tipografía: iOS no hace zoom al enfocar.
 - En el lector, el control **A− / A+** mueve el tamaño de la letra entre 16 y 40 px y lo recuerda; el número del medio muestra el valor actual.
 - Arriba a la izquierda de la lista, junto a **Letras**, otro **A− / A+** mueve el tamaño de los títulos entre 14 y 26 px (18 px por defecto) y lo recuerda: sirve para achicar los títulos y ver más filas o agrandarlos sin abrir el lector.
 - Los diálogos ocupan la pantalla completa con acciones al pie (Cancelar / Guardar a lo ancho), y el footer respeta el área segura.
-- **Nueva, Importar, Exportar y Tema viven en una barra inferior al ras del borde**, con 8 px de aire para que el gesto de inicio no pelee con un toque. Los controles del lector (volver, A−/A+, editar) están en la misma posición, con botones de 52 px y A−/A+ de 52×48 px con la letra a 19 px.
+- **La lista no tiene barra permanente**: el buscador y las etiquetas quedan pegados al borde superior y las filas se desvanecen debajo de ellos, así se ven más canciones de una vez. Crear e importar viven en un **botón flotante de 58 px** en la esquina del pulgar, que se despliega en dos pastillas (**Nueva** / **Importar**); **Seleccionar**, **Exportar** y **Tema** están en el menú **⋯** del encabezado. Los controles del lector (volver, A−/A+, editar) siguen en una barra al pie, con botones de 52 px y A−/A+ de 52×48 px con la letra a 19 px.
 - El buscador queda arriba con su lupa, y la **×** para limpiar es un círculo de 44×44 px centrado en el campo (la × nativa de iOS, chiquita, se esconde): se acierta sin apuntar.
-- **Mientras buscás, la barra inferior se esconde** (solo en el teléfono) y deja todo el alto para los resultados; vuelve al salir del campo.
+- **Mientras buscás** (solo en el teléfono) el encabezado con **Letras**, **A−/A+** y **⋯** se retira y el botón flotante desaparece: los resultados ganan todo el alto. El campo no se mueve, porque ya está arriba; debajo de las etiquetas aparece la cuenta de resultados.
+- **Seleccionar** reemplaza el encabezado por la cuenta y **Todas / Cancelar**, y baja un dock con **Ninguna** y **Borrar N** al borde inferior.
 - La altura del layout es fija (`100dvh`): las barras no se mueven. Solo los diálogos descuentan el teclado (`--kb` desde `visualViewport`, y únicamente cuando el foco está en un campo dentro del diálogo).
 
 ## Atajos
