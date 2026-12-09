@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "03-buscador-arriba.html",
+  "handoffs": {
+    "03-buscador-arriba.html": {
+      "status": "implemented",
+      "queued": true,
+      "sentAt": "2026-12-09T00:13:58.295Z",
+      "startedAt": "2026-12-09T00:17:01.661Z",
+      "implementedAt": "2026-12-09T00:39:24.160Z",
+      "note": "Implementado en el stack real: buscador y chips pegados arriba, lista con desvanecido, FAB de 58px (Nueva/Importar), menú ⋯ (Seleccionar/Exportar/Tema) y selección con dock Borrar N. 113 tests verdes, tsc/build/offline ✓, capturas a 440x956, 320x568 y 1280x860.",
+      "previewUrl": "http://localhost:4173/"
+    }
+  }
+}

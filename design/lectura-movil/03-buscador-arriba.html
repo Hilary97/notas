@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Letras móvil — 03 Buscador arriba</title>
+<style>
+  :root {
+    --bg: #0d0f13;
+    --bg-elev: #14171d;
+    --bg-elev-2: #1b1f27;
+    --line: #262b35;
+    --text: #e7e9f0;
+    --text-dim: #9aa2b4;
+    --text-faint: #6b7385;
+    --accent: #7c8cf8;
+    --accent-soft: rgba(124, 140, 248, 0.16);
+    --danger: #f0708a;
+    --ok: #63d2a4;
+    --radius: 12px;
+    --ui-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+    --lyrics-font: ui-serif, Georgia, 'Times New Roman', serif;
+    --lyrics-size: 19px;
+    --list-size: 17px;
+    --ui-size: 16.5px;
+    --tap: 52px;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 34px 40px 60px;
+    width: 1440px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--ui-font);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .doc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 40px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .doc-head h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em; font-weight: 660; }
+  .doc-head p { margin: 0; color: var(--text-dim); max-width: 76ch; font-size: 14px; }
+  .doc-head .badge { border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font-size: 13px; color: var(--text-dim); max-width: 340px; flex: 0 0 auto; line-height: 1.4; }
+  .doc-head .badge b { color: var(--accent); font-weight: 600; }
+
+  .stage { display: flex; gap: 26px; margin-top: 26px; }
+  figure { margin: 0; }
+
+  .phone {
+    width: 390px; height: 844px; border-radius: 46px;
+    border: 1px solid var(--line); background: var(--bg);
+    position: relative; overflow: hidden;
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.45);
+  }
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+  figcaption { margin-top: 14px; width: 390px; }
+  figcaption .state { font-size: 12px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); font-weight: 620; }
+  figcaption ul { margin: 8px 0 0; padding-left: 18px; color: var(--text-dim); font-size: 13.5px; line-height: 1.5; }
+  figcaption li { margin-bottom: 3px; }
+
+  .statusbar { height: 47px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font-size: 14px; font-weight: 600; color: var(--text-dim); }
+  .statusbar .icons { display: flex; align-items: center; gap: 6px; }
+  .home-ind { flex: 0 0 auto; height: 22px; display: grid; place-items: center; }
+  .home-ind i { display: block; width: 134px; height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--text) 40%, transparent); }
+
+  /* sticky top block */
+  .top-block { flex: 0 0 auto; background: var(--bg); }
+  .app-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 16px 8px; }
+  .brand { display: flex; align-items: baseline; gap: 7px; font-weight: 660; font-size: 16px; letter-spacing: -0.01em; }
+  .brand small { color: var(--text-dim); font-weight: 500; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .head-tools { display: flex; align-items: center; gap: 6px; }
+  .stepper { display: inline-flex; align-items: center; gap: 2px; }
+  .stepper button { height: 30px; min-width: 34px; border: 1px solid var(--line); border-radius: 8px; color: var(--text-dim); background: none; font: inherit; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .more { display: inline-flex; align-items: center; justify-content: center; height: 30px; width: 34px; border: 1px solid var(--line); border-radius: 8px; background: none; color: var(--text-dim); }
+
+  .search { position: relative; padding: 0 12px 8px; }
+  .search svg { position: absolute; left: 27px; top: 15px; color: var(--text-faint); pointer-events: none; }
+  .search input { width: 100%; height: 44px; padding: 0 46px 0 42px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-elev-2); outline: none; font: inherit; font-size: 17px; color: var(--text); }
+  .search input::placeholder { color: var(--text-faint); }
+  .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .search .clear { position: absolute; right: 18px; top: 2px; height: 40px; width: 40px; display: grid; place-items: center; border-radius: 50%; border: 0; color: var(--text-dim); background: color-mix(in srgb, var(--text) 10%, transparent); }
+
+  .chips { display: flex; gap: 7px; overflow: hidden; padding: 0 16px 8px; }
+  .chip { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-dim); font-size: 13.5px; white-space: nowrap; background: none; font: inherit; }
+  .chip[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+
+  /* list with scroll fade under the sticky block */
+  .list-wrap { flex: 1 1 auto; min-height: 0; position: relative; }
+  .list { position: absolute; inset: 0; overflow: hidden; padding: 4px 8px 0; }
+  .list-wrap .fade { position: absolute; left: 0; right: 0; top: 0; height: 26px; pointer-events: none; background: linear-gradient(to bottom, var(--bg), transparent); }
+
+  .row { display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid transparent; color: inherit; background: none; font: inherit; }
+  .row.picked { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+  .row-body { flex: 1 1 auto; min-width: 0; display: block; }
+  .row-title { display: flex; align-items: baseline; gap: 8px; font-size: var(--list-size); font-weight: 560; line-height: 1.3; }
+  .row-title .artist { color: var(--text-dim); font-weight: 450; font-size: calc(var(--list-size) - 3px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-sub { display: block; margin-top: 3px; color: var(--text-dim); font-size: 14px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .row-sub.tags { color: var(--text-dim); font-size: 12.5px; }
+  mark { background: color-mix(in srgb, var(--accent) 32%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+
+  .tick { flex: 0 0 auto; display: grid; place-items: center; width: 24px; height: 24px; margin-top: 2px; border: 1.5px solid var(--line); border-radius: 7px; }
+  .tick.on { background: var(--accent); border-color: var(--accent); }
+  .tick.on::after { content: ''; width: 11px; height: 5px; border-left: 2.5px solid #fff; border-bottom: 2.5px solid #fff; transform: rotate(-45deg) translate(1px, -2px); }
+
+  /* floating action */
+  .fab {
+    position: absolute; right: 20px; bottom: 26px;
+    width: 58px; height: 58px; border-radius: 50%;
+    background: var(--accent); color: #fff; border: 0;
+    display: grid; place-items: center;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  }
+  .fab-row { position: absolute; right: 20px; bottom: 26px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .fab-row .fab { position: static; }
+  .fab-mini { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-elev); color: var(--text); font: inherit; font-size: 14px; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4); }
+  .fab-mini svg { color: var(--text-dim); }
+
+  /* selection mode */
+  .sel-head { display: flex; align-items: center; gap: 8px; padding: 2px 12px 10px; }
+  .sel-head .count { font-size: 16px; font-weight: 620; letter-spacing: -0.01em; }
+  .sel-head .spacer { margin-left: auto; }
+  .ghost { min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--text-dim); font: inherit; font-size: 13.5px; }
+  .ghost.plain { border-color: transparent; color: var(--accent); font-weight: 560; }
+
+  .danger-dock { flex: 0 0 auto; display: flex; gap: 8px; padding: 8px 12px 0; border-top: 1px solid var(--line); background: var(--bg-elev); }
+  .danger-dock button { flex: 1 1 0; min-height: 54px; border: 0; border-radius: 14px; background: var(--danger); color: #1a0d12; font: inherit; font-size: 16px; font-weight: 620; }
+  .danger-dock .secondary { flex: 0 0 auto; min-width: 108px; background: none; border: 1px solid var(--line); color: var(--text-dim); font-weight: 540; }
+
+  /* keyboard mock */
+  .kb { flex: 0 0 auto; height: 292px; padding: 10px 6px 0; background: color-mix(in srgb, var(--text) 7%, var(--bg)); display: grid; gap: 11px; align-content: start; }
+  .kb-row { display: flex; gap: 6px; justify-content: center; }
+  .key { height: 42px; flex: 1 1 0; border-radius: 6px; background: color-mix(in srgb, var(--text) 15%, transparent); }
+  .key.wide { flex: 0 0 42px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+  .key.space { flex: 0 0 180px; }
+</style>
+</head>
+<body>
+  <div class="doc-head">
+    <div>
+      <h1>03 · Buscador arriba y acción flotante</h1>
+      <p>
+        El buscador y las etiquetas quedan pegados al borde superior y la lista corre por debajo; no
+        hay barra de acciones permanente. Crear es un botón flotante en la esquina del pulgar que se
+        despliega en Importar y Exportar, así que la lista gana el alto de la barra y llega una fila
+        más sin tocar tipografía.
+      </p>
+    </div>
+    <div class="badge"><b>Compromiso:</b> patrón móvil conocido y más canciones a la vista; el buscador queda lejos del pulgar y se pierde la firma “buscador abajo”.</div>
+  </div>
+
+  <div class="stage">
+    <!-- A: list with FAB -->
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="icons">
+            <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 4a9 9 0 0 1 13 0M3.6 6.6a5.5 5.5 0 0 1 7.8 0"/><circle cx="7.5" cy="9.4" r="1" fill="currentColor" stroke="none"/></svg>
+            <svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="20" height="11" rx="3" stroke="currentColor"/><rect x="2" y="2" width="14" height="8" rx="1.6" fill="currentColor"/><rect x="22" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+          </span></div>
+
+          <div class="top-block">
+            <div class="app-head">
+              <span class="brand">Letras <small>12</small></span>
+              <div class="head-tools">
+                <span class="stepper" aria-label="Tamaño de los títulos">
+                  <button type="button" aria-label="Títulos más chicos">A−</button>
+                  <button type="button" aria-label="Títulos más grandes">A+</button>
+                </span>
+                <button class="more" type="button" aria-label="Más acciones">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="search">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input type="search" placeholder="Buscar en las letras…" aria-label="Buscar" />
+            </div>
+            <div class="chips">
+              <button class="chip" type="button" aria-pressed="false">balada</button>
+              <button class="chip" type="button" aria-pressed="false">rock</button>
+              <button class="chip" type="button" aria-pressed="false">en vivo</button>
+              <button class="chip" type="button" aria-pressed="false">propia</button>
+              <button class="chip" type="button" aria-pressed="false">pop</button>
+            </div>
+          </div>
+
+          <div class="list-wrap">
+            <div class="fade"></div>
+            <div class="list">
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title">Corazón de Luna <span class="artist">Los Marcianos</span></span>
+                  <span class="row-sub">Corazón de luna, llena la calle de luz y el último tren se va sin vos.</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title">Canción para el final <span class="artist">Ana Ruiz</span></span>
+                  <span class="row-sub">Se va la luz, se va el verano, queda el rumor del ventilador.</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title">Verano del 92 <span class="artist">Sofía Lara</span></span>
+                  <span class="row-sub">el mar de enero, tu risa, el verano del 92</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title">Último tren</span>
+                  <span class="row-sub tags">balada · en vivo · 2019</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title">La casa de al lado <span class="artist">Los Marcianos</span></span>
+                  <span class="row-sub">En la casa de al lado hay alguien que también canta solo.</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title">Nadie mira el cielo <span class="artist">Banda Nueva</span></span>
+                  <span class="row-sub tags">rock · en vivo</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title">Misa de once <span class="artist">Cuaderno de la abuela</span></span>
+                  <span class="row-sub">Señor, ten piedad de nosotros, de los que ya no están.</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title">Instrucciones para volver</span>
+                  <span class="row-sub">Primero caminá hasta la esquina, después quedate quieto.</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title">Como una piedra <span class="artist">Ana Ruiz</span></span>
+                  <span class="row-sub">Y aunque me quede como una piedra en el jardín, espero.</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title">Doce campanadas</span>
+                  <span class="row-sub tags">balada · propia</span>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div class="fab-row">
+            <button class="fab-mini" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              Importar
+            </button>
+            <button class="fab-mini" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 15V3m0 0L8 7m4-4 4 4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              Exportar
+            </button>
+            <button class="fab" type="button" aria-label="Nueva letra">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+          <div class="home-ind"><i></i></div>
+        </div>
+      </div>
+      <figcaption>
+        <span class="state">A · Lista con acción flotante desplegada</span>
+        <ul>
+          <li>Sin barra permanente: nueve filas completas a la vista y una asomando; el despliegue del botón deja a mano Importar y Exportar.</li>
+          <li>El buscador y las etiquetas quedan pegados arriba; la lista se desvanece bajo ellos en lugar de cortarse.</li>
+          <li>Exportar y Tema dejan la barra y viven en el menú “⋯” de la esquina superior.</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- B: search focused, keyboard -->
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="icons">
+            <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 4a9 9 0 0 1 13 0M3.6 6.6a5.5 5.5 0 0 1 7.8 0"/><circle cx="7.5" cy="9.4" r="1" fill="currentColor" stroke="none"/></svg>
+            <svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="20" height="11" rx="3" stroke="currentColor"/><rect x="2" y="2" width="14" height="8" rx="1.6" fill="currentColor"/><rect x="22" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+          </span></div>
+
+          <div class="top-block" style="border-bottom:1px solid var(--line)">
+            <div class="search" style="padding-top:12px">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input type="search" value="cdl" aria-label="Buscar" style="border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)" />
+              <button class="clear" type="button" aria-label="Limpiar búsqueda">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              </button>
+            </div>
+            <div class="chips" style="padding-bottom:10px">
+              <button class="chip" type="button" aria-pressed="false">balada</button>
+              <button class="chip" type="button" aria-pressed="false">rock</button>
+              <button class="chip" type="button" aria-pressed="false">en vivo</button>
+            </div>
+          </div>
+
+          <div class="list-wrap">
+            <div class="list" style="padding-top:8px">
+              <div style="padding:0 14px 8px;color:var(--text-dim);font-size:13px;font-variant-numeric:tabular-nums">2 letras · siglas cdl</div>
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title">Corazón de Luna <span class="artist">Los Marcianos</span></span>
+                  <span class="row-sub">Corazón de luna, llena la calle de luz y el último tren se va sin vos.</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title">Canción del corazón liviano <span class="artist">Sofía Lara</span></span>
+                  <span class="row-sub">Llevo el corazón liviano, como quien no debe nada.</span>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div class="kb" aria-hidden="true">
+            <div class="kb-row">
+              <span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span>
+            </div>
+            <div class="kb-row" style="padding:0 16px">
+              <span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span>
+            </div>
+            <div class="kb-row">
+              <span class="key wide"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key wide"></span>
+            </div>
+            <div class="kb-row" style="margin-top:2px">
+              <span class="key wide"></span><span class="key space"></span><span class="key wide"></span>
+            </div>
+          </div>
+          <div class="home-ind"><i></i></div>
+        </div>
+      </div>
+      <figcaption>
+        <span class="state">B · Buscando (campo arriba, teclado abajo)</span>
+        <ul>
+          <li>Al escribir, las etiquetas se quedan y el botón flotante desaparece: nada tapa los resultados.</li>
+          <li>El encabezado con el contador se retira; la cuenta se mueve a una línea sobre los resultados.</li>
+          <li>El campo ya está a la vista al entrar en modo búsqueda, así que no hay salto de layout al enfocar.</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- C: selection mode -->
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="icons">
+            <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 4a9 9 0 0 1 13 0M3.6 6.6a5.5 5.5 0 0 1 7.8 0"/><circle cx="7.5" cy="9.4" r="1" fill="currentColor" stroke="none"/></svg>
+            <svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="20" height="11" rx="3" stroke="currentColor"/><rect x="2" y="2" width="14" height="8" rx="1.6" fill="currentColor"/><rect x="22" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+          </span></div>
+
+          <div class="top-block">
+            <div class="sel-head">
+              <span class="count">3 seleccionadas</span>
+              <span class="spacer"></span>
+              <button class="ghost" type="button">Todas (12)</button>
+              <button class="ghost plain" type="button">Cancelar</button>
+            </div>
+            <div class="chips">
+              <button class="chip" type="button" aria-pressed="true">balada</button>
+              <button class="chip" type="button" aria-pressed="false">rock</button>
+              <button class="chip" type="button" aria-pressed="false">en vivo</button>
+            </div>
+          </div>
+
+          <div class="list-wrap">
+            <div class="list" style="padding-top:2px">
+              <button class="row picked" type="button">
+                <span class="tick on" aria-hidden="true"></span>
+                <span class="row-body">
+                  <span class="row-title">Corazón de Luna <span class="artist">Los Marcianos</span></span>
+                  <span class="row-sub tags">balada · en vivo</span>
+                </span>
+              </button>
+              <button class="row picked" type="button">
+                <span class="tick on" aria-hidden="true"></span>
+                <span class="row-body">
+                  <span class="row-title">Último tren</span>
+                  <span class="row-sub tags">balada · en vivo · 2019</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="tick" aria-hidden="true"></span>
+                <span class="row-body">
+                  <span class="row-title">Como una piedra <span class="artist">Ana Ruiz</span></span>
+                  <span class="row-sub">Y aunque me quede como una piedra en el jardín, espero.</span>
+                </span>
+              </button>
+              <button class="row picked" type="button">
+                <span class="tick on" aria-hidden="true"></span>
+                <span class="row-body">
+                  <span class="row-title">Doce campanadas</span>
+                  <span class="row-sub tags">balada · propia</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="tick" aria-hidden="true"></span>
+                <span class="row-body">
+                  <span class="row-title">Canción para el final <span class="artist">Ana Ruiz</span></span>
+                  <span class="row-sub">Se va la luz, se va el verano, queda el rumor del ventilador.</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="tick" aria-hidden="true"></span>
+                <span class="row-body">
+                  <span class="row-title">La casa de al lado <span class="artist">Los Marcianos</span></span>
+                  <span class="row-sub">En la casa de al lado hay alguien que también canta solo.</span>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div class="danger-dock">
+            <button class="secondary" type="button">Ninguna</button>
+            <button type="button">Borrar 3</button>
+          </div>
+          <div class="home-ind"><i></i></div>
+        </div>
+      </div>
+      <figcaption>
+        <span class="state">C · Selección múltiple</span>
+        <ul>
+          <li>La selección reemplaza el encabezado, no la barra: arriba la cuenta y “Cancelar”, abajo la acción destructiva.</li>
+          <li>El filtro por etiqueta sigue visible, así se entiende por qué “Todas” dice 12 y no 5.</li>
+          <li>El botón flotante se retira mientras hay selección para que no conviva con la acción de borrar.</li>
+        </ul>
+      </figcaption>
+    </figure>
+  </div>
+</body>
+</html>

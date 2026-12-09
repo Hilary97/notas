@@ -1,0 +1,27 @@
+{
+  "title": "Letras — experiencia móvil",
+  "brief": "Rediseño de la experiencia móvil de una biblioteca de letras offline (PWA): lista, búsqueda con teclado arriba y lector. Tres estrategias estructurales distintas para las mismas tres pantallas.",
+  "artboards": [
+    {
+      "file": "01-dock-refinado.html",
+      "title": "Dock refinado",
+      "tradeoff": "Continuidad máxima con el código actual; la identidad visual sigue siendo la de hoy.",
+      "width": 1440,
+      "height": 1256
+    },
+    {
+      "file": "02-lector-primero.html",
+      "title": "Lector primero",
+      "tradeoff": "Leer es un solo paso y la letra gana la pantalla; descubrir y crear quedan a un gesto dentro de la hoja.",
+      "width": 1440,
+      "height": 1256
+    },
+    {
+      "file": "03-buscador-arriba.html",
+      "title": "Buscador arriba y acción flotante",
+      "tradeoff": "Patrón móvil conocido y más canciones a la vista; el buscador queda lejos del pulgar y se pierde la firma «buscador abajo».",
+      "width": 1440,
+      "height": 1256
+    }
+  ]
+}

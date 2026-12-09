@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Letras móvil — 02 Lector primero</title>
+<style>
+  :root {
+    --bg: #0d0f13;
+    --bg-elev: #14171d;
+    --bg-elev-2: #1b1f27;
+    --line: #262b35;
+    --text: #e7e9f0;
+    --text-dim: #9aa2b4;
+    --text-faint: #6b7385;
+    --accent: #7c8cf8;
+    --accent-soft: rgba(124, 140, 248, 0.16);
+    --danger: #f0708a;
+    --ok: #63d2a4;
+    --radius: 12px;
+    --ui-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+    --lyrics-font: ui-serif, Georgia, 'Times New Roman', serif;
+    --lyrics-size: 21px;
+    --list-size: 17px;
+    --ui-size: 16.5px;
+    --tap: 52px;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 34px 40px 60px;
+    width: 1440px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--ui-font);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .doc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 40px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .doc-head h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em; font-weight: 660; }
+  .doc-head p { margin: 0; color: var(--text-dim); max-width: 76ch; font-size: 14px; }
+  .doc-head .badge { border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font-size: 13px; color: var(--text-dim); max-width: 340px; flex: 0 0 auto; line-height: 1.4; }
+  .doc-head .badge b { color: var(--accent); font-weight: 600; }
+
+  .stage { display: flex; gap: 26px; margin-top: 26px; }
+  figure { margin: 0; }
+
+  .phone {
+    width: 390px; height: 844px; border-radius: 46px;
+    border: 1px solid var(--line); background: var(--bg);
+    position: relative; overflow: hidden;
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.45);
+  }
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+  figcaption { margin-top: 14px; width: 390px; }
+  figcaption .state { font-size: 12px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); font-weight: 620; }
+  figcaption ul { margin: 8px 0 0; padding-left: 18px; color: var(--text-dim); font-size: 13.5px; line-height: 1.5; }
+  figcaption li { margin-bottom: 3px; }
+
+  .statusbar { height: 47px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font-size: 14px; font-weight: 600; color: var(--text-dim); }
+  .statusbar .icons { display: flex; align-items: center; gap: 6px; }
+  .home-ind { flex: 0 0 auto; height: 22px; display: grid; place-items: center; }
+  .home-ind i { display: block; width: 134px; height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--text) 40%, transparent); }
+  .home-ind.behind { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; }
+
+  /* reader-first surface */
+  .reader-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 2px 12px 6px; }
+  .lib-btn { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 12px 0 8px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text-dim); font: inherit; font-size: 14px; }
+  .lib-btn .dots { display: inline-flex; flex-direction: column; gap: 3px; }
+  .lib-btn .dots i { display: block; width: 14px; height: 2px; border-radius: 2px; background: currentColor; }
+  .icon-btn { display: inline-flex; align-items: center; justify-content: center; height: 42px; min-width: 42px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--text-dim); }
+
+  .reader-scroll { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 6px 22px 12px; }
+  .reader { max-width: 100%; }
+  .reader h1 { margin: 0 0 3px; font-size: 1.7rem; line-height: 1.18; letter-spacing: -0.025em; }
+  .reader .artist { margin: 0 0 8px; color: var(--text-dim); font-size: 15px; }
+  .reader .tags { display: flex; gap: 6px; margin-bottom: 20px; }
+  .reader .tags span { font-size: 12px; color: var(--text-dim); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; }
+  .reader pre { margin: 0; font-family: var(--lyrics-font); font-size: var(--lyrics-size); line-height: 1.9; white-space: pre-wrap; }
+  .reader .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 90px; pointer-events: none; background: linear-gradient(to top, var(--bg), transparent); }
+
+  .read-bar { display: flex; align-items: center; gap: 8px; padding: 8px 14px 0; }
+  .font-pill { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 12px; }
+  .font-pill button { height: 44px; min-width: 48px; border: 0; border-radius: 10px; background: none; color: var(--text-dim); font: inherit; font-size: 18px; font-weight: 560; font-variant-numeric: tabular-nums; }
+  .font-pill .read { min-width: 32px; text-align: center; font-size: 13px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .read-bar .where { margin-left: auto; font-size: 12px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+
+  /* library sheet */
+  .scrim { position: absolute; inset: 0; background: rgba(6, 7, 10, 0.62); backdrop-filter: blur(3px); }
+  .sheet {
+    position: absolute; left: 0; right: 0; bottom: 0; top: 32%;
+    background: var(--bg-elev);
+    border-radius: 22px 22px 0 0;
+    border-top: 1px solid var(--line);
+    display: flex; flex-direction: column;
+    box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.45);
+  }
+  .sheet.tall { top: 12%; }
+  .grab { flex: 0 0 auto; display: grid; place-items: center; height: 22px; }
+  .grab i { display: block; width: 44px; height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--text) 28%, transparent); }
+
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 16px 8px; }
+  .sheet-head .title { font-size: 17px; font-weight: 660; letter-spacing: -0.01em; }
+  .sheet-head .count { color: var(--text-dim); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .sheet-actions { display: flex; gap: 6px; }
+  .sheet-actions button { display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 11px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--text-dim); font: inherit; font-size: 13px; }
+
+  .search { position: relative; padding: 0 12px 8px; }
+  .search svg { position: absolute; left: 27px; top: 16px; color: var(--text-faint); pointer-events: none; }
+  .search input { width: 100%; height: 46px; padding: 0 46px 0 42px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-elev-2); outline: none; font: inherit; font-size: 17px; color: var(--text); }
+  .search input::placeholder { color: var(--text-faint); }
+  .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .search .clear { position: absolute; right: 18px; top: 3px; height: 40px; width: 40px; display: grid; place-items: center; border-radius: 50%; border: 0; color: var(--text-dim); background: color-mix(in srgb, var(--text) 10%, transparent); }
+
+  .chips { display: flex; gap: 7px; overflow: hidden; padding: 0 16px 8px; }
+  .chip { flex: 0 0 auto; display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-dim); font-size: 13.5px; white-space: nowrap; background: none; font: inherit; }
+  .chip[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+
+  .list { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0 8px; }
+  .row { display: flex; align-items: flex-start; gap: 12px; width: 100%; text-align: left; padding: 11px 12px; border-radius: 12px; border: 1px solid transparent; color: inherit; background: none; font: inherit; }
+  .row.current { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+  .row-body { flex: 1 1 auto; min-width: 0; display: block; }
+  .row-title { display: flex; align-items: baseline; gap: 8px; font-size: var(--list-size); font-weight: 560; line-height: 1.3; }
+  .row-title .t { min-width: 0; }
+  .row-title .artist { color: var(--text-dim); font-weight: 450; font-size: calc(var(--list-size) - 3px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-sub { display: block; margin-top: 4px; color: var(--text-dim); font-size: 14px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+  .row-sub.tags { color: var(--text-dim); font-size: 12.5px; }
+  mark { background: color-mix(in srgb, var(--accent) 32%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+  .row .now { flex: 0 0 auto; align-self: center; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+
+  /* keyboard mock */
+  .kb { flex: 0 0 auto; height: 292px; padding: 10px 6px 0; background: color-mix(in srgb, var(--text) 7%, var(--bg)); display: grid; gap: 11px; align-content: start; }
+  .kb-row { display: flex; gap: 6px; justify-content: center; }
+  .key { height: 42px; flex: 1 1 0; border-radius: 6px; background: color-mix(in srgb, var(--text) 15%, transparent); }
+  .key.wide { flex: 0 0 42px; background: color-mix(in srgb, var(--text) 8%, transparent); }
+  .key.space { flex: 0 0 180px; }
+</style>
+</head>
+<body>
+  <div class="doc-head">
+    <div>
+      <h1>02 · Lector primero</h1>
+      <p>
+        La app abre en la última letra leída y la biblioteca es una hoja que sube desde el borde
+        inferior. El buscador vive dentro de la hoja, así que buscar es un gesto desde el pulgar y
+        no una pantalla aparte; el lector no comparte espacio con nada más.
+      </p>
+    </div>
+    <div class="badge"><b>Compromiso:</b> leer es un solo paso y la letra gana la pantalla; descubrir y crear quedan a un gesto dentro de la hoja.</div>
+  </div>
+
+  <div class="stage">
+    <!-- A: reader as home -->
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="icons">
+            <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 4a9 9 0 0 1 13 0M3.6 6.6a5.5 5.5 0 0 1 7.8 0"/><circle cx="7.5" cy="9.4" r="1" fill="currentColor" stroke="none"/></svg>
+            <svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="20" height="11" rx="3" stroke="currentColor"/><rect x="2" y="2" width="14" height="8" rx="1.6" fill="currentColor"/><rect x="22" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+          </span></div>
+
+          <div class="reader-top">
+            <button class="lib-btn" type="button">
+              <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              12 letras
+            </button>
+            <button class="icon-btn" type="button" aria-label="Editar">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16v4Z"/><path d="m14 6 4 4"/></svg>
+            </button>
+          </div>
+
+          <div class="reader-scroll" style="position:relative">
+            <article class="reader">
+              <h1>Corazón de Luna</h1>
+              <p class="artist">Los Marcianos</p>
+              <div class="tags"><span>balada</span><span>en vivo</span></div>
+              <pre>Corazón de luna, llena la calle de luz.
+El último tren se va sin vos,
+y en el andén queda tu nombre
+escrito con tiza en el piso.
+
+Corazón de luna, no me esperes hoy,
+me quedé mirando cómo se apaga el sol
+y una paloma blanca cruzó el andén
+llevándose el verano que no volvió.</pre>
+            </article>
+            <div class="fade"></div>
+          </div>
+
+          <div class="read-bar">
+            <span class="font-pill" aria-label="Tamaño de letra">
+              <button type="button" aria-label="Texto más chico">A−</button>
+              <span class="read">21</span>
+              <button type="button" aria-label="Texto más grande">A+</button>
+            </span>
+            <span class="where">8 de 24 líneas</span>
+          </div>
+          <div class="home-ind"><i></i></div>
+        </div>
+      </div>
+      <figcaption>
+        <span class="state">A · Lector como pantalla inicial</span>
+        <ul>
+          <li>El único control del encabezado es la hoja “12 letras”; no hay barra de navegación permanente.</li>
+          <li>Letra a 21 px con interlínea 1.9: entra menos texto, pero se lee a un brazo de distancia.</li>
+          <li>La barra inferior reserva solo el control de tamaño más un contador de líneas leídas, que hoy la app no tiene.</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- B: library sheet -->
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="icons">
+            <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 4a9 9 0 0 1 13 0M3.6 6.6a5.5 5.5 0 0 1 7.8 0"/><circle cx="7.5" cy="9.4" r="1" fill="currentColor" stroke="none"/></svg>
+            <svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="20" height="11" rx="3" stroke="currentColor"/><rect x="2" y="2" width="14" height="8" rx="1.6" fill="currentColor"/><rect x="22" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+          </span></div>
+
+          <div class="reader-scroll" style="position:relative;opacity:.35">
+            <article class="reader">
+              <h1>Corazón de Luna</h1>
+              <p class="artist">Los Marcianos</p>
+              <pre>Corazón de luna, llena la calle de luz.
+El último tren se va sin vos,</pre>
+            </article>
+          </div>
+          <div class="home-ind" style="opacity:.35"><i></i></div>
+
+          <div class="scrim"></div>
+          <div class="sheet" role="dialog" aria-label="Biblioteca">
+            <div class="grab"><i></i></div>
+            <div class="sheet-head">
+              <span class="title">Letras <span class="count">12</span></span>
+              <div class="sheet-actions">
+                <button type="button">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  Nueva
+                </button>
+                <button type="button">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+                  Importar
+                </button>
+              </div>
+            </div>
+
+            <div class="search">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input type="search" placeholder="Buscar en las letras…" aria-label="Buscar" />
+            </div>
+
+            <div class="chips">
+              <button class="chip" type="button" aria-pressed="true">balada</button>
+              <button class="chip" type="button" aria-pressed="false">rock</button>
+              <button class="chip" type="button" aria-pressed="false">en vivo</button>
+              <button class="chip" type="button" aria-pressed="false">propia</button>
+            </div>
+
+            <div class="list">
+              <button class="row current" type="button">
+                <span class="row-body">
+                  <span class="row-title">Corazón de Luna <span class="artist">Los Marcianos</span></span>
+                  <span class="row-sub">balada · en vivo</span>
+                </span>
+                <span class="now">leyendo</span>
+              </button>
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title">Canción para el final <span class="artist">Ana Ruiz</span></span>
+                  <span class="row-sub">Se va la luz, se va el verano, queda el rumor.</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title">Último tren</span>
+                  <span class="row-sub tags">balada · en vivo · 2019</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title">Verano del 92 <span class="artist">Sofía Lara</span></span>
+                  <span class="row-sub">el mar de enero, tu risa, el verano del 92</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title">La casa de al lado <span class="artist">Los Marcianos</span></span>
+                  <span class="row-sub tags">balada · propia</span>
+                </span>
+              </button>
+            </div>
+            <div class="home-ind"><i></i></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>
+        <span class="state">B · Hoja de biblioteca</span>
+        <ul>
+          <li>La hoja ocupa dos tercios y deja ver la letra detrás: se entiende que es un cambio de contexto, no otra app.</li>
+          <li>El buscador y las etiquetas quedan arriba de la lista dentro de la hoja, al alcance del pulgar que abrió la hoja.</li>
+          <li>La fila en lectura se marca con “leyendo” y el filtro activo queda a la vista, cosa que hoy no ocurre en la lista.</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <!-- C: sheet + search + keyboard -->
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar"><span>9:41</span><span class="icons">
+            <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor" aria-hidden="true"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1"/></svg>
+            <svg width="15" height="11" viewBox="0 0 15 11" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 4a9 9 0 0 1 13 0M3.6 6.6a5.5 5.5 0 0 1 7.8 0"/><circle cx="7.5" cy="9.4" r="1" fill="currentColor" stroke="none"/></svg>
+            <svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true"><rect x="0.5" y="0.5" width="20" height="11" rx="3" stroke="currentColor"/><rect x="2" y="2" width="14" height="8" rx="1.6" fill="currentColor"/><rect x="22" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+          </span></div>
+
+          <div class="scrim" style="background:rgba(6,7,10,.5)"></div>
+          <div class="sheet tall" role="dialog" aria-label="Biblioteca">
+            <div class="grab"><i></i></div>
+            <div class="search" style="padding-top:2px">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input type="search" value="cl" aria-label="Buscar" style="border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)" />
+              <button class="clear" type="button" aria-label="Limpiar búsqueda">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+              </button>
+            </div>
+            <div class="sheet-head" style="padding-bottom:6px">
+              <span class="count">3 letras · siglas “cl”</span>
+              <button type="button" style="border:0;background:none;color:var(--accent);font:inherit;font-size:13.5px;font-weight:560">Seleccionar</button>
+            </div>
+
+            <div class="list">
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title"><span class="t"><mark>C</mark>orazón de <mark>L</mark>una</span> <span class="artist">Los Marcianos</span></span>
+                  <span class="row-sub">Corazón de luna, llena la calle de luz y el último tren.</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title"><span class="t">Canción del <mark>c</mark>orazón <mark>l</mark>iviano</span> <span class="artist">Sofía Lara</span></span>
+                  <span class="row-sub">Llevo el corazón liviano, como quien no debe nada.</span>
+                </span>
+              </button>
+              <button class="row" type="button">
+                <span class="row-body">
+                  <span class="row-title"><span class="t"><mark>C</mark>omo una piedra <mark>l</mark>eve</span> <span class="artist">Ana Ruiz</span></span>
+                  <span class="row-sub tags">balada · propia</span>
+                </span>
+              </button>
+            </div>
+
+            <div class="kb" aria-hidden="true">
+              <div class="kb-row">
+                <span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span>
+              </div>
+              <div class="kb-row" style="padding:0 16px">
+                <span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span>
+              </div>
+              <div class="kb-row">
+                <span class="key wide"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key"></span><span class="key wide"></span>
+              </div>
+              <div class="kb-row" style="margin-top:2px">
+                <span class="key wide"></span><span class="key space"></span><span class="key wide"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>
+        <span class="state">C · Buscar dentro de la hoja</span>
+        <ul>
+          <li>Con el teclado arriba la hoja sube hasta el borde y la letra de fondo desaparece: solo búsqueda y resultados.</li>
+          <li>La línea de estado explica el modo (“siglas cl”) y las iniciales encontradas se resaltan dentro del título.</li>
+          <li>“Seleccionar” vive en la hoja, así que borrar varias letras nunca compite con la lectura.</li>
+        </ul>
+      </figcaption>
+    </figure>
+  </div>
+</body>
+</html>
