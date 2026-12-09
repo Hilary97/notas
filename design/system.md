@@ -145,7 +145,7 @@ beyond these colour transitions.
 | --- | --- | --- |
 | Shell | `grid`, one column ≤ 820 px, `minmax(300px, 380px) 1fr` above 821 px | `src/styles.css` |
 | Top block | header, tags and result line stay pinned while the list scrolls under a 26 px fade | `src/styles.css` |
-| Bottom dock | thumb corner: the 50 px search bar (pill, `--bg-elev-2`, floating shadow) plus the 58 px floating action, `14px` off the safe bottom | `src/styles.css` |
+| Bottom dock | thumb corner: the 50 px search bar (pill, `--bg-elev-2`, floating shadow) plus the 58 px floating action, `8px` off the bottom edge, over the safe-area strip | `src/styles.css` |
 | Sidebar head | brand and its counter on the left, title-size stepper and the `⋯` menu on the right | `src/styles.css` |
 | Search field | exists only while the search is open: 54 px tall, `17px` text, magnifier 14 px inside the field, 44 px clear button, `Cancelar` beside it; it takes the top edge so the keyboard never covers it | `src/styles.css` |
 | Results line | count above the list only while a query or a tag narrows it, `13.5px`, tabular numbers | `src/styles.css` |

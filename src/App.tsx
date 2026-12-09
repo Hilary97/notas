@@ -280,7 +280,7 @@ export default function App() {
 
   return (
     <div className="app" data-view={mobileView} data-searching={searchOpen ? 'true' : undefined}>
-      <aside className="sidebar">
+      <aside className="sidebar" data-selecting={selecting ? 'true' : undefined}>
         <div className="top-block">
           {selecting ? (
             <div className="sel-head">

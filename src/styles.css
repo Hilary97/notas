@@ -347,7 +347,9 @@ button {
   position: absolute;
   left: calc(12px + var(--safe-left));
   right: calc(12px + var(--safe-right));
-  bottom: calc(14px + var(--safe-bottom));
+  /* Flush with the bottom edge: the safe-area strip is where the controls go,
+     not extra padding under them. */
+  bottom: 8px;
   z-index: 15;
   display: flex;
   align-items: flex-end;
@@ -439,6 +441,12 @@ button {
   .fab-pill:hover {
     border-color: var(--text-faint);
   }
+}
+
+/* Selecting replaces the corner with the dock, so the list does not need to
+   reserve the floating button's height there. */
+.sidebar[data-selecting='true'] .list {
+  padding-bottom: calc(20px + var(--safe-bottom));
 }
 
 /* ---------- selection: count up top, destructive action at the edge ---------- */
@@ -666,8 +674,8 @@ button {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  /* Room for the floating button so it never covers the last row. */
-  padding: 0 calc(6px + var(--safe-right)) calc(96px + var(--safe-bottom)) calc(6px + var(--safe-left));
+  /* Room for the floating corner so it never covers the last row. */
+  padding: 0 calc(6px + var(--safe-right)) calc(84px + var(--safe-bottom)) calc(6px + var(--safe-left));
 }
 
 .row {
