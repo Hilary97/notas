@@ -70,15 +70,6 @@ body {
   overscroll-behavior-y: none;
 }
 
-/* Installed app: there is no browser chrome to collapse, so the layout viewport
-   is the whole screen and the app has to reach its edge. dvh stops short of the
-   home indicator there, which left a dead strip under the action bar. */
-@media (display-mode: standalone), (display-mode: fullscreen) {
-  body {
-    height: 100%;
-  }
-}
-
 button,
 input,
 textarea,
@@ -107,6 +98,20 @@ button {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
+}
+
+/* Installed app: there is no browser chrome to collapse, so the layout viewport
+   is the whole screen and the app has to reach its edge. dvh stops short of the
+   home indicator there, which left a dead strip under the list. The pane grid
+   paints its own background (--bg-elev over the body's --bg), so overriding
+   body alone still showed a darker strip; both have to grow.
+   This block must stay after the rules it overrides: same specificity, so an
+   earlier copy would lose to the base height above. */
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  body,
+  .app {
+    height: 100%;
+  }
 }
 
 .sidebar {
@@ -693,6 +698,22 @@ button {
   z-index: 1;
   pointer-events: none;
   background: linear-gradient(to bottom, var(--bg-elev), transparent);
+}
+
+/* The scroll container ends above the thumb corner, and its hard bottom edge
+   sliced rows through the middle of their letters. Same mask as the top, tall
+   enough to reach past the floating corner, stopping short of the 84px of list
+   padding so a row fully scrolled into view is never dimmed. */
+.list-wrap::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 72px;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(to top, var(--bg-elev), transparent);
 }
 
 .list {
