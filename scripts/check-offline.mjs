@@ -35,7 +35,7 @@ const problems = []
 
 if (!files.includes('index.html')) problems.push('dist/index.html is missing')
 if (!files.includes('manifest.webmanifest')) problems.push('dist/manifest.webmanifest is missing')
-for (const icon of ['icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png']) {
+for (const icon of ['icons/apple-touch-icon-v2.png', 'icons/icon-192-v2.png', 'icons/icon-512-v2.png']) {
   if (!files.includes(icon)) problems.push(`${icon} is missing from the build`)
 }
 if (missing.length > 0) problems.push(`not precached: ${missing.join(', ')}`)

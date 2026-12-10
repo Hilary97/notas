@@ -272,12 +272,18 @@ function drawIcon(size, contentScale) {
 }
 
 mkdirSync(resolve(root, 'public/icons'), { recursive: true })
+// The names carry a version on purpose: iOS copies the icon when the shortcut is
+// created and serves it from its own cache (Vercel adds seven days on top), so a
+// new drawing under the same URL never reaches a home screen that already exists.
+// Bumping the suffix is what makes a redeploy able to land, and it still needs
+// the shortcut to be removed and added again by hand.
+const VERSION = 'v2'
 const targets = [
-  ['apple-touch-icon.png', 180, 1],
-  ['icon-192.png', 192, 1],
-  ['icon-512.png', 512, 1],
+  [`apple-touch-icon-${VERSION}.png`, 180, 1],
+  [`icon-192-${VERSION}.png`, 192, 1],
+  [`icon-512-${VERSION}.png`, 512, 1],
   // Android crops maskable icons to its own shape: keep the mark in the middle.
-  ['icon-512-maskable.png', 512, 0.74],
+  [`icon-512-maskable-${VERSION}.png`, 512, 0.74],
 ]
 for (const [name, size, contentScale] of targets) {
   const out = resolve(root, `public/icons/${name}`)
