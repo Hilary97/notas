@@ -86,7 +86,12 @@ export default function App() {
     const root = document.documentElement
     const update = () => {
       const active = document.activeElement
-      const typing = !!active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')
+      // Closing the search removes the field, and a removed node takes the focus
+      // with it without dispatching any blur. A field that is no longer in the
+      // document counts as none, or the bar stays lifted over the empty gap the
+      // keyboard left behind.
+      const typing =
+        !!active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA') && document.contains(active)
       const hidden = typing && viewport ? Math.max(0, Math.min(600, window.innerHeight - viewport.height)) : 0
       root.style.setProperty('--kb', `${Math.round(hidden)}px`)
     }
@@ -95,12 +100,18 @@ export default function App() {
     document.addEventListener('focusin', update)
     document.addEventListener('focusout', update)
     viewport?.addEventListener('resize', update)
+    // iOS pans the visual viewport while the keyboard is animating, and a size
+    // change alone can land on the frame before the keyboard has left.
+    viewport?.addEventListener('scroll', update)
     return () => {
       document.removeEventListener('focusin', update)
       document.removeEventListener('focusout', update)
       viewport?.removeEventListener('resize', update)
+      viewport?.removeEventListener('scroll', update)
     }
-  }, [])
+    // The field comes and goes with the search, and no event announces its
+    // removal, so the measurement also runs on that change.
+  }, [searchOpen])
 
   useEffect(() => {
     // Opening the search moves the field to the top edge and raises the

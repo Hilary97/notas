@@ -28,6 +28,7 @@ function song(over: Partial<Song> & { id: string }): Song {
 
 let container: HTMLDivElement
 let root: Root
+let viewport: EventTarget & { height: number }
 
 async function flush(rounds = 6) {
   for (let i = 0; i < rounds; i++) {
@@ -125,6 +126,10 @@ beforeEach(async () => {
   )
   await store.put(song({ id: 'b', title: 'Otra Canción', lyrics: 'la luna llena sobre el mar', updatedAt: 3 }))
   store.close()
+
+  // jsdom ships no visualViewport; the app measures the keyboard with it.
+  viewport = Object.assign(new EventTarget(), { height: window.innerHeight })
+  Object.defineProperty(window, 'visualViewport', { configurable: true, value: viewport })
 
   container = document.createElement('div')
   document.body.append(container)
@@ -417,6 +422,26 @@ describe('App', () => {
     expect(container.querySelector('.search')).toBeNull()
     expect(container.querySelector('.search-trigger')).not.toBeNull()
     expect(app().getAttribute('data-searching')).toBeNull()
+  })
+
+  it('drops the bottom bar back to the edge when the field leaves with the keyboard up', async () => {
+    // The keyboard shortens the app, so the bar rides just above it. Closing the
+    // field removes the focused node, which never dispatches a blur: the bar has
+    // to come back down instead of floating over the gap the keyboard left.
+    const kb = () => document.documentElement.style.getPropertyValue('--kb')
+    expect(kb()).toBe('0px')
+
+    viewport.height = window.innerHeight - 300
+    await openSearch()
+    expect(kb()).toBe('300px')
+
+    await act(async () => {
+      click(container.querySelector('.search-cancel')!)
+    })
+    await flush()
+
+    expect(kb()).toBe('0px')
+    expect(container.querySelector('.bottom-dock')).not.toBeNull()
   })
 
   it('shows the live query in the bar once the search closes', async () => {
