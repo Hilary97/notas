@@ -445,9 +445,6 @@ export default function App() {
                   </button>
                 )}
               </div>
-              <button type="button" className="search-cancel" onClick={() => setSearchOpen(false)}>
-                Cancelar
-              </button>
             </div>
           )}
 
@@ -511,7 +508,16 @@ export default function App() {
               {picked.size === 0 ? 'Borrar' : `Borrar ${picked.size}`}
             </button>
           </div>
-        ) : searchOpen ? null : (
+        ) : searchOpen ? (
+          // Leaving the search belongs to the thumb, not the top edge: the dock
+          // sits behind the keyboard while it is up, and it is the only control
+          // left on screen once the keyboard goes away.
+          <div className="cancel-dock">
+            <button type="button" className="search-cancel" onClick={() => setSearchOpen(false)}>
+              Cancelar
+            </button>
+          </div>
+        ) : (
           // The thumb corner holds the two things reached for constantly: the
           // search bar, which lifts the field to the top edge when pressed, and
           // the floating button that opens the two ways of adding a lyric.

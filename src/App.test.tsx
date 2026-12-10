@@ -414,6 +414,12 @@ describe('App', () => {
     expect(topBlock.contains(container.querySelector('.search'))).toBe(true)
     expect(topBlock.contains(container.querySelector('.list-wrap'))).toBe(false)
     expect(container.querySelector('.bottom-dock')).toBeNull()
+    // Leaving the search is not up there with the field: it waits in the dock at
+    // the bottom edge, where the thumb already is.
+    const cancel = container.querySelector('.search-cancel')!
+    expect(topBlock.contains(cancel)).toBe(false)
+    expect(container.querySelector('.cancel-dock')!.contains(cancel)).toBe(true)
+    expect(container.querySelector('.sidebar')!.lastElementChild).toBe(container.querySelector('.cancel-dock'))
 
     await act(async () => {
       click(container.querySelector('.search-cancel')!)

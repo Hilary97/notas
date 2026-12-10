@@ -481,6 +481,12 @@ button {
   padding-bottom: calc(20px + var(--safe-bottom));
 }
 
+/* Searching replaces the corner with the cancel dock, which takes its own room
+   in the layout, so only the keyboard needs reserving below the last row. */
+.app[data-searching='true'] .list {
+  padding-bottom: calc(20px + var(--safe-bottom) + var(--kb, 0px));
+}
+
 /* ---------- selection: count up top, destructive action at the edge ---------- */
 
 .danger-dock {
@@ -536,12 +542,12 @@ button {
 /* ---------- search ---------- */
 
 /* The field only exists while the search is open: it takes the top edge so the
-   keyboard never covers what is being typed. */
+   keyboard never covers what is being typed. Leaving the search lives in the
+   dock at the bottom edge, within thumb reach. */
 .search {
   --search-pad: 4px;
   display: flex;
   align-items: center;
-  gap: 6px;
   padding: var(--search-pad) calc(12px + var(--safe-right)) 10px calc(12px + var(--safe-left));
 }
 
@@ -591,17 +597,29 @@ button {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-.search-cancel {
+/* Same edge as the selection dock: one thumb-height control across the bottom,
+   so ending the search is not a stretch to the top of the screen. */
+.cancel-dock {
   flex: 0 0 auto;
-  min-height: 44px;
-  padding: 0 4px 0 6px;
-  color: var(--accent);
-  font-size: 15px;
+  display: flex;
+  padding: 8px calc(12px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(12px + var(--safe-left));
+  border-top: 1px solid var(--line);
+  background: var(--bg-elev);
+}
+
+.search-cancel {
+  flex: 1 1 0;
+  min-height: 54px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg-elev-2);
+  color: var(--text);
+  font-size: 16px;
   font-weight: 560;
 }
 
 .search-cancel:active {
-  color: var(--text);
+  background: color-mix(in srgb, var(--text) 12%, transparent);
 }
 
 .search-field .clear {
