@@ -79,33 +79,53 @@ export default function App() {
 
   useEffect(() => {
     // While a text field has focus the keyboard covers the bottom of the screen.
-    // Shrinking the layout to the visible viewport makes the list end right above
-    // the keyboard instead of hiding behind it. With no field focused the height
-    // stays fixed, so rubber-band scrolling never moves the bars.
+    // Reserving its height keeps the last rows reachable above it. With no field
+    // focused nothing is reserved, so rubber-band scrolling never moves the bars.
     const viewport = window.visualViewport
     const root = document.documentElement
-    const update = () => {
+    let watch = 0
+    let shown = ''
+    // Closing the search removes the field, and a removed node takes the focus
+    // with it without dispatching any blur: a field that is no longer in the
+    // document counts as none.
+    const isTyping = () => {
       const active = document.activeElement
-      // Closing the search removes the field, and a removed node takes the focus
-      // with it without dispatching any blur. A field that is no longer in the
-      // document counts as none, or the bar stays lifted over the empty gap the
-      // keyboard left behind.
-      const typing =
-        !!active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA') && document.contains(active)
-      const hidden = typing && viewport ? Math.max(0, Math.min(600, window.innerHeight - viewport.height)) : 0
-      root.style.setProperty('--kb', `${Math.round(hidden)}px`)
+      return !!active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA') && document.contains(active)
+    }
+    const update = () => {
+      const hidden = isTyping() && viewport ? Math.max(0, Math.min(600, window.innerHeight - viewport.height)) : 0
+      const next = `${Math.round(hidden)}px`
+      if (next === shown) return
+      shown = next
+      root.style.setProperty('--kb', next)
+    }
+    // iOS hides the keyboard from the checkmark on its own accessory bar and keeps
+    // the field focused: no blur follows it, and WebKit sometimes reports the new
+    // height late or not at all. Watching the field while it holds the focus is
+    // what lets the reserved space go once the keyboard is really gone.
+    const watchField = () => {
+      update()
+      if (watch) window.clearInterval(watch)
+      watch = window.setInterval(update, 200)
+    }
+    const unwatchField = () => {
+      if (watch) window.clearInterval(watch)
+      watch = 0
+      update()
     }
 
-    update()
-    document.addEventListener('focusin', update)
-    document.addEventListener('focusout', update)
+    document.addEventListener('focusin', watchField)
+    document.addEventListener('focusout', unwatchField)
     viewport?.addEventListener('resize', update)
     // iOS pans the visual viewport while the keyboard is animating, and a size
     // change alone can land on the frame before the keyboard has left.
     viewport?.addEventListener('scroll', update)
+    if (isTyping()) watchField()
+    else update()
     return () => {
-      document.removeEventListener('focusin', update)
-      document.removeEventListener('focusout', update)
+      if (watch) window.clearInterval(watch)
+      document.removeEventListener('focusin', watchField)
+      document.removeEventListener('focusout', unwatchField)
       viewport?.removeEventListener('resize', update)
       viewport?.removeEventListener('scroll', update)
     }

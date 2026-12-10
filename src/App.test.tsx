@@ -444,6 +444,25 @@ describe('App', () => {
     expect(container.querySelector('.bottom-dock')).not.toBeNull()
   })
 
+  it('drops the offset when the keyboard leaves without announcing itself', async () => {
+    // iOS closes the keyboard from the checkmark on its own accessory bar and
+    // keeps the field focused: no blur follows it and no resize either. While the
+    // field holds the focus it is watched, or the screen stays shortened with the
+    // bar lifted over a keyboard that is no longer there.
+    const kb = () => document.documentElement.style.getPropertyValue('--kb')
+    viewport.height = window.innerHeight - 300
+    const input = await openSearch()
+    expect(kb()).toBe('300px')
+
+    viewport.height = window.innerHeight
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 260))
+    })
+
+    expect(document.activeElement).toBe(input)
+    expect(kb()).toBe('0px')
+  })
+
   it('shows the live query in the bar once the search closes', async () => {
     const input = await openSearch()
     await act(async () => {

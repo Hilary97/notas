@@ -516,12 +516,10 @@ button {
 }
 
 /* Phones: the field and the tags stay pinned at the top edge, so the keyboard
-   only takes room from the results below them and nothing jumps on focus. */
+   only takes room from the results below them and nothing jumps on focus. The
+   app keeps the whole screen, so no reported keyboard height can lift the bars
+   off the edge; the list reserves that height in its own padding. */
 @media (max-width: 820px) {
-  .app {
-    height: calc(100% - var(--kb, 0px));
-  }
-
   .app[data-searching='true'] .sidebar-head {
     display: none;
   }
@@ -722,8 +720,12 @@ button {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  /* Room for the floating corner so it never covers the last row. */
-  padding: 0 calc(6px + var(--safe-right)) calc(84px + var(--safe-bottom)) calc(6px + var(--safe-left));
+  /* Room for the floating corner so it never covers the last row, plus the
+     keyboard while a field holds the focus: a row scrolled to the end still
+     clears it. Reserving it here instead of shortening the app keeps the bars
+     pinned to the screen edge even when iOS reports a stale keyboard height. */
+  padding: 0 calc(6px + var(--safe-right)) calc(84px + var(--safe-bottom) + var(--kb, 0px))
+    calc(6px + var(--safe-left));
 }
 
 .row {
