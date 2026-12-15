@@ -52,13 +52,16 @@ for the selected-row border, danger at 16 % for a disabled danger action.
 
 ## Typography
 
-Two families: the UI sans for the shell and a serif for lyrics. Sizes that carry
+One family, the system sans: the shell uses it to navigate and the lyrics use
+it to read. The screen-tuned sans has a taller x-height and open counters, which
+is what a lyric sheet needs at phone arm's length; a bundled webfont would add
+to the offline precache for no legibility gain. Sizes that carry
 meaning are tokens; the rest are fixed values inside component rules.
 
 | Token | Value | Usage | Source |
 | --- | --- | --- | --- |
 | `--ui-font` | `-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif` | All shell text | `src/styles.css` |
-| `--lyrics-font` | `ui-serif, Georgia, 'Times New Roman', serif` | Reader lyrics, editor textarea | `src/styles.css` |
+| `--lyrics-font` | `system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif` | Reader lyrics, editor textarea | `src/styles.css` |
 | `--ui-size` | `16.5px` | `body` base size | `src/styles.css` |
 | `--list-size` | `18px` | Song title in a row (user-adjustable 15–23 px) | `src/styles.css` |
 | `--lyrics-size` | `19px` | Lyrics body (user-adjustable 15–27 px) | `src/styles.css` |
@@ -83,7 +86,7 @@ Fixed sizes in component rules, all from `src/styles.css`:
 | Dialog title | `17.5px` / `620`, tracking `-0.01em` | `src/styles.css` |
 | Field label | `12.5px`, uppercase, tracking `0.02em` | `src/styles.css` |
 | Hint / metadata | `13.5px`, line-height `1.5` | `src/styles.css` |
-| Lyrics body | `--lyrics-size`, line-height `1.8`, `pre-wrap` | `src/styles.css` |
+| Lyrics body | `--lyrics-size`, line-height `1.95`, tracking `0.01em`, `pre-wrap` | `src/styles.css` |
 
 ## Spacing
 
