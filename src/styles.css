@@ -11,7 +11,7 @@
   --danger: #f0708a;
   --ok: #63d2a4;
   /* Event mode drops everything that is not the lyric: white on a black sheet
-     for OLED panels, and the light theme keeps the page palette. */
+     for OLED panels, in both themes. */
   --stage-bg: #000;
   --stage-text: #fff;
   --radius: 12px;
@@ -41,8 +41,6 @@
   --text-faint: #7b8293;
   --accent: #4552c8;
   --accent-soft: rgba(69, 82, 200, 0.12);
-  --stage-bg: #f7f7fa;
-  --stage-text: #191c24;
   color-scheme: light;
 }
 

@@ -1084,4 +1084,74 @@ describe('App', () => {
     expect(container.querySelector('.speed-value')?.textContent).toBe('40')
     expect(JSON.parse(localStorage.getItem('letras.prefs')!).scrollSpeed).toBe(40)
   })
+
+  it('does not reveal the event controls on a drag and clamps the scroll speed', async () => {
+    await act(async () => {
+      click(container.querySelectorAll('.row')[0]!)
+    })
+    await flush()
+    await act(async () => {
+      click(byText('Modo evento'))
+    })
+    await flush()
+    const scroller = container.querySelector('.reader-scroll')!
+
+    await act(async () => {
+      tap(scroller, { dy: 20 })
+    })
+    await flush()
+    expect(container.querySelector('.event-panel')).toBeNull()
+
+    await act(async () => {
+      tap(scroller)
+    })
+    await flush()
+    const slower = () => container.querySelector<HTMLButtonElement>('[aria-label="Desplazamiento más lento"]')!
+    const faster = () => container.querySelector<HTMLButtonElement>('[aria-label="Desplazamiento más rápido"]')!
+    for (let i = 0; i < 10; i++) {
+      await act(async () => {
+        click(slower())
+      })
+    }
+    expect(container.querySelector('.speed-value')?.textContent).toBe('10')
+    expect(slower().disabled).toBe(true)
+    expect(JSON.parse(localStorage.getItem('letras.prefs')!).scrollSpeed).toBe(10)
+
+    for (let i = 0; i < 30; i++) {
+      await act(async () => {
+        click(faster())
+      })
+    }
+    expect(container.querySelector('.speed-value')?.textContent).toBe('120')
+    expect(faster().disabled).toBe(true)
+    expect(JSON.parse(localStorage.getItem('letras.prefs')!).scrollSpeed).toBe(120)
+  })
+
+  it('releases the wake lock when the open song changes', async () => {
+    const release = vi.fn().mockResolvedValue(undefined)
+    const request = vi.fn().mockResolvedValue({ release })
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } })
+
+    try {
+      await act(async () => {
+        click(container.querySelectorAll('.row')[0]!)
+      })
+      await flush()
+      await act(async () => {
+        click(byText('Modo evento'))
+      })
+      await flush()
+      expect(request).toHaveBeenCalledWith('screen')
+
+      // Recorrer canciones con el teclado cambia la abierta: el modo evento se va con ella.
+      await act(async () => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+      })
+      await flush()
+      expect(container.querySelector('.app')?.getAttribute('data-event')).toBeNull()
+      expect(release).toHaveBeenCalled()
+    } finally {
+      Reflect.deleteProperty(navigator, 'wakeLock')
+    }
+  })
 })

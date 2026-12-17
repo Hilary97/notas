@@ -47,8 +47,9 @@ Light theme overrides (`[data-theme='light']`):
 | `--text-faint` | `#7b8293` | Tertiary text, placeholders | `src/styles.css` |
 | `--accent` | `#4552c8` | Primary action, selection, focus | `src/styles.css` |
 | `--accent-soft` | `rgba(69, 82, 200, 0.12)` | Selected row fill, focus halo | `src/styles.css` |
-| `--stage-bg` | `#f7f7fa` | Event mode sheet (keeps the light page palette) | `src/styles.css` |
-| `--stage-text` | `#191c24` | Event mode lyric colour | `src/styles.css` |
+
+`--stage-bg` and `--stage-text` are deliberately not overridden in the light
+theme: event mode is always white on black, whatever the shell palette is.
 
 Derived fills always come from `color-mix`, never new hex values: text at 10/16/22
 percent for chips and clear buttons, accent at 32 % for `<mark>`, accent at 45 %
