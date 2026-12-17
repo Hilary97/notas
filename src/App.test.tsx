@@ -955,4 +955,133 @@ describe('App', () => {
       Reflect.deleteProperty(navigator, 'wakeLock')
     }
   })
+
+  // Enters event mode on the newest lyric, calls the floating panel with a tap
+  // and stubs the animation frames so the auto-scroll advances on cue.
+  async function openEventPanel(configurableScroller?: { scrollHeight: number; clientHeight: number }) {
+    await act(async () => {
+      click(container.querySelectorAll('.row')[0]!)
+    })
+    await flush()
+    await act(async () => {
+      click(byText('Modo evento'))
+    })
+    await flush()
+    await act(async () => {
+      tap(container.querySelector('.reader-scroll')!)
+    })
+    await flush()
+    const scroller = container.querySelector<HTMLElement>('.reader-scroll')!
+    if (configurableScroller) {
+      Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: configurableScroller.scrollHeight })
+      Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: configurableScroller.clientHeight })
+    }
+    return scroller
+  }
+
+  function stubFrames() {
+    let nextId = 0
+    const frames = new Map<number, FrameRequestCallback>()
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      frames.set(++nextId, callback)
+      return nextId
+    })
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
+      frames.delete(id)
+    })
+    return async (time: number) => {
+      const pending = [...frames.values()]
+      frames.clear()
+      await act(async () => {
+        for (const callback of pending) callback(time)
+      })
+      await flush()
+    }
+  }
+
+  function firePointer(kind: string, x: number, y: number) {
+    return Object.assign(new Event(kind, { bubbles: true, cancelable: true }), {
+      pointerId: 1,
+      pointerType: 'touch',
+      isPrimary: true,
+      clientX: x,
+      clientY: y,
+    })
+  }
+
+  it('auto-scrolls the lyrics and holds them while a finger is on the glass', async () => {
+    const runFrame = stubFrames()
+    const scroller = await openEventPanel({ scrollHeight: 1000, clientHeight: 400 })
+
+    await act(async () => {
+      click(container.querySelector('[aria-label="Iniciar desplazamiento"]')!)
+    })
+    await flush()
+    expect(container.querySelector('[aria-label="Pausar desplazamiento"]')).not.toBeNull()
+
+    // 30 px/s default: the first frame sets the clock, the next second moves 30 px.
+    await runFrame(0)
+    await runFrame(1000)
+    expect(scroller.scrollTop).toBeCloseTo(30, 1)
+
+    await act(async () => {
+      scroller.dispatchEvent(firePointer('pointerdown', 10, 10))
+    })
+    await flush()
+    await runFrame(2000)
+    expect(scroller.scrollTop).toBeCloseTo(30, 1)
+
+    // Lifting the finger resumes where the reading stopped.
+    await act(async () => {
+      scroller.dispatchEvent(firePointer('pointerup', 10, 60))
+    })
+    await flush()
+    await runFrame(2500)
+    await runFrame(3000)
+    expect(scroller.scrollTop).toBeCloseTo(45, 1)
+
+    await act(async () => {
+      click(container.querySelector('[aria-label="Pausar desplazamiento"]')!)
+    })
+    await flush()
+    await runFrame(4000)
+    expect(scroller.scrollTop).toBeCloseTo(45, 1)
+  })
+
+  it('stops the auto-scroll at the last line and starts over when played again', async () => {
+    const runFrame = stubFrames()
+    const scroller = await openEventPanel({ scrollHeight: 1000, clientHeight: 400 })
+    scroller.scrollTop = 595
+
+    await act(async () => {
+      click(container.querySelector('[aria-label="Iniciar desplazamiento"]')!)
+    })
+    await flush()
+    await runFrame(0)
+    await runFrame(1000)
+
+    expect(scroller.scrollTop).toBe(600)
+    expect(container.querySelector('[aria-label="Iniciar desplazamiento"]')).not.toBeNull()
+
+    await act(async () => {
+      click(container.querySelector('[aria-label="Iniciar desplazamiento"]')!)
+    })
+    await flush()
+    expect(scroller.scrollTop).toBe(0)
+  })
+
+  it('remembers the auto-scroll speed with the rest of the preferences', async () => {
+    await openEventPanel()
+
+    await act(async () => {
+      click(container.querySelector('[aria-label="Desplazamiento más rápido"]')!)
+    })
+    await act(async () => {
+      click(container.querySelector('[aria-label="Desplazamiento más rápido"]')!)
+    })
+    await flush()
+
+    expect(container.querySelector('.speed-value')?.textContent).toBe('40')
+    expect(JSON.parse(localStorage.getItem('letras.prefs')!).scrollSpeed).toBe(40)
+  })
 })

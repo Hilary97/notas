@@ -1005,7 +1005,11 @@ mark {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
 }
 
-.event-exit {
+.event-exit,
+.scroll-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 48px;
   min-width: 52px;
   padding: 0 14px;
@@ -1017,13 +1021,19 @@ mark {
   transition: background 0.12s, color 0.12s;
 }
 
-.event-exit:active {
+.scroll-toggle {
+  padding: 0;
+}
+
+.event-exit:active,
+.scroll-toggle:active {
   background: var(--bg-elev-2);
   color: var(--text);
 }
 
 @media (hover: hover) {
-  .event-exit:hover {
+  .event-exit:hover,
+  .scroll-toggle:hover {
     color: var(--text);
   }
 }
@@ -1056,9 +1066,10 @@ mark {
   color: var(--text);
 }
 
-/* ---------- text size control ---------- */
+/* ---------- text size and scroll speed controls ---------- */
 
-.font-control {
+.font-control,
+.speed-control {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -1067,7 +1078,8 @@ mark {
   border-radius: 12px;
 }
 
-.font-control button {
+.font-control button,
+.speed-control button {
   height: 48px;
   min-width: 52px;
   border-radius: 12px;
@@ -1077,22 +1089,26 @@ mark {
   font-variant-numeric: tabular-nums;
 }
 
-.font-control button:active {
+.font-control button:active,
+.speed-control button:active {
   background: var(--bg-elev-2);
   color: var(--text);
 }
 
 @media (hover: hover) {
-  .font-control button:hover {
+  .font-control button:hover,
+  .speed-control button:hover {
     color: var(--text);
   }
 }
 
-.font-control button:disabled {
+.font-control button:disabled,
+.speed-control button:disabled {
   opacity: 0.35;
 }
 
-.font-control .font-value {
+.font-control .font-value,
+.speed-control .speed-value {
   min-width: 36px;
   text-align: center;
   font-size: 14px;
@@ -1102,13 +1118,15 @@ mark {
 
 /* Smaller steppers only where there is a mouse; touch keeps 44px targets. */
 @media (min-width: 821px) and (pointer: fine) {
-  .font-control button {
+  .font-control button,
+  .speed-control button {
     height: 40px;
     min-width: 46px;
     font-size: 17px;
   }
 
-  .font-control {
+  .font-control,
+  .speed-control {
     padding: 1px;
   }
 }

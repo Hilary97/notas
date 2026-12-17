@@ -144,7 +144,8 @@ anywhere in the app today.
 
 Easing is the browser default (`ease`); no custom curves exist. There is no
 `prefers-reduced-motion` block in `src/styles.css`, because nothing animates
-beyond these colour transitions.
+beyond these colour transitions. The auto-scroll moves the scroll position from
+`requestAnimationFrame` in `src/components/Reader.tsx`, with no CSS transition.
 
 ## Components
 
@@ -166,7 +167,8 @@ beyond these colour transitions.
 | Reader bar | bottom bar with back control on phones, text size control and status dot at the right | `src/styles.css` |
 | Event entry | *Modo evento* pill under the lyric header: 44 px tall, radius 999 px, `--bg-elev` surface | `src/styles.css` |
 | Event mode | `data-event="true"` on the app and the scroll pane: the sidebar, reader bar and title/artist/tags hide, the sheet turns `--stage-bg` with `--stage-text` and search highlights drop | `src/styles.css` |
-| Event panel | floating card at the bottom edge, revealed by tapping the lyrics: font stepper + *Salir*; radius 16 px, blur 10 px, 8 px grid | `src/styles.css` |
+| Event panel | floating card at the bottom edge, revealed by tapping the lyrics: font stepper, auto-scroll play/pause, speed stepper and *Salir*; radius 16 px, blur 10 px, 8 px grid | `src/styles.css` |
+| Auto-scroll | 48 px play/pause button plus a speed stepper (10–120 px/s in 5 px/s steps, 30 px/s default, saved as `scrollSpeed`); it pauses while a finger rests on the lyrics, resumes on lift and stops at the last line | `src/styles.css`, `src/components/Reader.tsx` |
 | Dialog | full screen on phones, centred card ≤ 760 px and ≤ 86 vh above 821 px | `src/styles.css` |
 | Toast | fixed above the bottom safe area, centred, one accent action | `src/styles.css` |
 | Status dot | 7 px dot, `--ok` ready / `--text-faint` offline, label hidden below 430 px | `src/styles.css` |

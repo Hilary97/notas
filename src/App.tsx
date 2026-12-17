@@ -611,6 +611,8 @@ export default function App() {
             terms={activeTerms}
             fontSize={prefs.fontSize}
             onFontSize={(fontSize) => setPrefs((current) => ({ ...current, fontSize }))}
+            scrollSpeed={prefs.scrollSpeed}
+            onScrollSpeed={(scrollSpeed) => setPrefs((current) => ({ ...current, scrollSpeed }))}
             eventMode={eventMode}
             onEventMode={setEventMode}
             onEdit={() => setEditor({ song: selected })}

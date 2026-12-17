@@ -1,15 +1,23 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Song } from '../types'
 import { Highlighted } from './Highlighted'
-import { MAX_FONT_SIZE, MIN_FONT_SIZE } from '../lib/prefs'
+import {
+  MAX_FONT_SIZE,
+  MAX_SCROLL_SPEED,
+  MIN_FONT_SIZE,
+  MIN_SCROLL_SPEED,
+  SCROLL_SPEED_STEP,
+} from '../lib/prefs'
 import { useWakeLock } from '../hooks/useWakeLock'
-import { BackIcon, EditIcon, ExpandIcon } from './Icons'
+import { BackIcon, EditIcon, ExpandIcon, PauseIcon, PlayIcon } from './Icons'
 
 type Props = {
   song: Song
   terms: string[]
   fontSize: number
   onFontSize: (size: number) => void
+  scrollSpeed: number
+  onScrollSpeed: (speed: number) => void
   eventMode: boolean
   onEventMode: (active: boolean) => void
   onEdit?: () => void
@@ -47,10 +55,23 @@ function FontControl({ fontSize, onFontSize }: { fontSize: number; onFontSize: (
   )
 }
 
-export function Reader({ song, terms, fontSize, onFontSize, eventMode, onEventMode, onEdit, onBack }: Props) {
+export function Reader({
+  song,
+  terms,
+  fontSize,
+  onFontSize,
+  scrollSpeed,
+  onScrollSpeed,
+  eventMode,
+  onEventMode,
+  onEdit,
+  onBack,
+}: Props) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [chromeVisible, setChromeVisible] = useState(false)
-  const gesture = useRef<{ x: number; y: number } | null>(null)
+  const [scrolling, setScrolling] = useState(false)
+  const [touchPaused, setTouchPaused] = useState(false)
+  const gesture = useRef<{ x: number; y: number; pause: boolean } | null>(null)
 
   useWakeLock(eventMode)
 
@@ -58,23 +79,69 @@ export function Reader({ song, terms, fontSize, onFontSize, eventMode, onEventMo
     // The pane is reused across songs, so a lyric opened after a long one would
     // otherwise start wherever the previous reading stopped.
     if (scrollRef.current) scrollRef.current.scrollTop = 0
+    setScrolling(false)
+    setTouchPaused(false)
   }, [song.id])
 
   useEffect(() => {
     // Entering or leaving event mode starts with the controls out of the way;
     // a tap on the lyrics brings them back.
     setChromeVisible(false)
+    setScrolling(false)
+    setTouchPaused(false)
   }, [eventMode])
+
+  // Auto-scroll advances the pane by scrollSpeed pixels per second while no
+  // finger rests on it; the last line ends it instead of running forever.
+  useEffect(() => {
+    if (!scrolling || touchPaused) return
+    const el = scrollRef.current
+    if (!el) return
+    let raf = 0
+    let last: number | null = null
+    const tick = (now: number) => {
+      if (last !== null) {
+        const max = Math.max(0, el.scrollHeight - el.clientHeight)
+        const next = el.scrollTop + (scrollSpeed * (now - last)) / 1000
+        if (next >= max) {
+          el.scrollTop = max
+          setScrolling(false)
+          return
+        }
+        el.scrollTop = next
+      }
+      last = now
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [scrolling, touchPaused, scrollSpeed])
+
+  const toggleScroll = () => {
+    if (!scrolling) {
+      const el = scrollRef.current
+      if (el) {
+        const max = Math.max(0, el.scrollHeight - el.clientHeight)
+        // Pressing play on the last line starts the reading over from the top.
+        if (max > 0 && el.scrollTop >= max - 1) el.scrollTop = 0
+      }
+    }
+    setTouchPaused(false)
+    setScrolling((value) => !value)
+  }
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!eventMode) return
-    gesture.current = { x: event.clientX, y: event.clientY }
+    gesture.current = { x: event.clientX, y: event.clientY, pause: scrolling }
+    if (scrolling) setTouchPaused(true)
   }
 
   const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
     const started = gesture.current
     gesture.current = null
-    if (!eventMode || !started) return
+    if (!started) return
+    if (started.pause) setTouchPaused(false)
+    if (!eventMode) return
     // Only a tap toggles the controls; a drag that scrolled the lyrics does not.
     if (Math.hypot(event.clientX - started.x, event.clientY - started.y) < TAP_SLOP) {
       setChromeVisible((visible) => !visible)
@@ -82,6 +149,7 @@ export function Reader({ song, terms, fontSize, onFontSize, eventMode, onEventMo
   }
 
   const onPointerCancel = () => {
+    if (gesture.current?.pause) setTouchPaused(false)
     gesture.current = null
   }
 
@@ -109,6 +177,38 @@ export function Reader({ song, terms, fontSize, onFontSize, eventMode, onEventMo
       {eventMode && chromeVisible && (
         <div className="event-panel" role="group" aria-label="Controles del modo evento">
           <FontControl fontSize={fontSize} onFontSize={onFontSize} />
+          <button
+            type="button"
+            className="scroll-toggle"
+            onClick={toggleScroll}
+            aria-label={scrolling ? 'Pausar desplazamiento' : 'Iniciar desplazamiento'}
+            title={scrolling ? 'Pausar desplazamiento' : 'Iniciar desplazamiento'}
+          >
+            {scrolling ? <PauseIcon size={22} /> : <PlayIcon size={22} />}
+          </button>
+          <div className="speed-control" role="group" aria-label="Velocidad de desplazamiento">
+            <button
+              type="button"
+              onClick={() => onScrollSpeed(Math.max(MIN_SCROLL_SPEED, scrollSpeed - SCROLL_SPEED_STEP))}
+              disabled={scrollSpeed <= MIN_SCROLL_SPEED}
+              aria-label="Desplazamiento más lento"
+              title="Desplazamiento más lento"
+            >
+              −
+            </button>
+            <span className="speed-value" aria-hidden="true">
+              {scrollSpeed}
+            </span>
+            <button
+              type="button"
+              onClick={() => onScrollSpeed(Math.min(MAX_SCROLL_SPEED, scrollSpeed + SCROLL_SPEED_STEP))}
+              disabled={scrollSpeed >= MAX_SCROLL_SPEED}
+              aria-label="Desplazamiento más rápido"
+              title="Desplazamiento más rápido"
+            >
+              +
+            </button>
+          </div>
           <button
             type="button"
             className="event-exit"
