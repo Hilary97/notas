@@ -1049,6 +1049,43 @@ describe('App', () => {
     expect(scroller.scrollTop).toBeCloseTo(45, 1)
   })
 
+  it('stays paused after a cancelled pointer until the finger lifts', async () => {
+    const runFrame = stubFrames()
+    const scroller = await openEventPanel({ scrollHeight: 1000, clientHeight: 400 })
+
+    await act(async () => {
+      click(container.querySelector('[aria-label="Iniciar desplazamiento"]')!)
+    })
+    await flush()
+    await runFrame(0)
+    for (let time = 100; time <= 500; time += 100) await runFrame(time)
+    expect(scroller.scrollTop).toBeCloseTo(15, 1)
+
+    // The browser takes the touch for native panning: it sends pointercancel
+    // instead of pointerup while the finger is still on the glass.
+    await act(async () => {
+      scroller.dispatchEvent(firePointer('pointerdown', 10, 10))
+    })
+    await flush()
+    await act(async () => {
+      scroller.dispatchEvent(new Event('pointercancel', { bubbles: true }))
+    })
+    await flush()
+    await runFrame(600)
+    await runFrame(700)
+    expect(scroller.scrollTop).toBeCloseTo(15, 1)
+
+    // The finger finally lifts: the touch ending resumes the reading.
+    await act(async () => {
+      window.dispatchEvent(Object.assign(new Event('touchend', { bubbles: true }), { touches: [] }))
+    })
+    await flush()
+    await runFrame(800)
+    await runFrame(900)
+    expect(scroller.scrollTop).toBeCloseTo(18, 1)
+    expect(container.querySelector('[aria-label="Pausar desplazamiento"]')).not.toBeNull()
+  })
+
   it('stops the auto-scroll at the last line and starts over when played again', async () => {
     const runFrame = stubFrames()
     const scroller = await openEventPanel({ scrollHeight: 1000, clientHeight: 400 })

@@ -125,6 +125,24 @@ export function Reader({
     return () => cancelAnimationFrame(raf)
   }, [scrolling, touchPaused, scrollSpeed])
 
+  // A cancelled pointer means the browser took the touch for native panning:
+  // the pointer stream ends with no pointerup while the finger is still down.
+  // Stay paused until the touch itself ends, so the loop never fights the drag.
+  useEffect(() => {
+    if (!touchPaused) return
+    const release = (event: Event) => {
+      const touches = (event as TouchEvent).touches
+      if (touches && touches.length > 0) return
+      setTouchPaused(false)
+    }
+    window.addEventListener('touchend', release)
+    window.addEventListener('touchcancel', release)
+    return () => {
+      window.removeEventListener('touchend', release)
+      window.removeEventListener('touchcancel', release)
+    }
+  }, [touchPaused])
+
   const toggleScroll = () => {
     if (!scrolling) {
       const el = scrollRef.current
@@ -157,7 +175,8 @@ export function Reader({
   }
 
   const onPointerCancel = () => {
-    if (gesture.current?.pause) setTouchPaused(false)
+    // The gesture is gone (native panning took over): keep whatever pause the
+    // touch started and let the touchend listener resume when the finger lifts.
     gesture.current = null
   }
 
