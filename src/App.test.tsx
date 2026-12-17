@@ -1105,6 +1105,33 @@ describe('App', () => {
     expect(container.querySelector('[aria-label="Pausar desplazamiento"]')).not.toBeNull()
   })
 
+  it('keeps moving at slow speeds when the browser truncates scrollTop to whole pixels', async () => {
+    const runFrame = stubFrames()
+    const scroller = await openEventPanel({ scrollHeight: 1000, clientHeight: 400 })
+    // Browsers report scrollTop in whole pixels: Safari truncates each write,
+    // so a per-frame fraction below 1 px used to vanish on every frame.
+    let pixels = 0
+    Object.defineProperty(scroller, 'scrollTop', {
+      configurable: true,
+      get: () => pixels,
+      set: (next: number) => {
+        pixels = Math.floor(next)
+      },
+    })
+
+    await act(async () => {
+      click(container.querySelector('[aria-label="Iniciar desplazamiento"]')!)
+    })
+    await flush()
+
+    // 30 px/s over one second in 25 ms frames: 0.75 px per frame, under a pixel.
+    await runFrame(0)
+    for (let time = 25; time <= 1000; time += 25) await runFrame(time)
+
+    expect(scroller.scrollTop).toBe(30)
+    expect(container.querySelector('[aria-label="Pausar desplazamiento"]')).not.toBeNull()
+  })
+
   it('does not reveal the event controls on a drag and clamps the scroll speed', async () => {
     await act(async () => {
       click(container.querySelectorAll('.row')[0]!)

@@ -103,17 +103,20 @@ export function Reader({
     if (!el) return
     let raf = 0
     let last: number | null = null
+    // Browsers report scrollTop truncated to whole pixels, so the fraction has
+    // to live here: reading it back every frame and writing "0.6 + 0.6" would
+    // be floored to 0 on each write and slow speeds would never move at all.
+    let position = el.scrollTop
     const tick = (now: number) => {
       if (last !== null) {
         const max = Math.max(0, el.scrollHeight - el.clientHeight)
         const elapsed = Math.min(Math.max(now - last, 0), MAX_FRAME_MS)
-        const next = el.scrollTop + (scrollSpeed * elapsed) / 1000
-        if (next >= max) {
-          el.scrollTop = max
+        position = Math.min(max, position + (scrollSpeed * elapsed) / 1000)
+        el.scrollTop = position
+        if (position >= max) {
           setScrolling(false)
           return
         }
-        el.scrollTop = next
       }
       last = now
       raf = requestAnimationFrame(tick)
