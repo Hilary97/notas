@@ -1019,9 +1019,10 @@ describe('App', () => {
     await flush()
     expect(container.querySelector('[aria-label="Pausar desplazamiento"]')).not.toBeNull()
 
-    // 30 px/s default: the first frame sets the clock, the next second moves 30 px.
+    // 30 px/s default: the first frame sets the clock, then each 100 ms frame
+    // advances 3 px (real frames are ~16 ms; every step stays inside the cap).
     await runFrame(0)
-    await runFrame(1000)
+    for (let time = 100; time <= 1000; time += 100) await runFrame(time)
     expect(scroller.scrollTop).toBeCloseTo(30, 1)
 
     await act(async () => {
@@ -1036,15 +1037,15 @@ describe('App', () => {
       scroller.dispatchEvent(firePointer('pointerup', 10, 60))
     })
     await flush()
-    await runFrame(2500)
-    await runFrame(3000)
+    await runFrame(2100)
+    for (let time = 2200; time <= 2600; time += 100) await runFrame(time)
     expect(scroller.scrollTop).toBeCloseTo(45, 1)
 
     await act(async () => {
       click(container.querySelector('[aria-label="Pausar desplazamiento"]')!)
     })
     await flush()
-    await runFrame(4000)
+    await runFrame(3000)
     expect(scroller.scrollTop).toBeCloseTo(45, 1)
   })
 
@@ -1058,7 +1059,8 @@ describe('App', () => {
     })
     await flush()
     await runFrame(0)
-    await runFrame(1000)
+    await runFrame(100)
+    await runFrame(200)
 
     expect(scroller.scrollTop).toBe(600)
     expect(container.querySelector('[aria-label="Iniciar desplazamiento"]')).not.toBeNull()
@@ -1083,6 +1085,24 @@ describe('App', () => {
 
     expect(container.querySelector('.speed-value')?.textContent).toBe('40')
     expect(JSON.parse(localStorage.getItem('letras.prefs')!).scrollSpeed).toBe(40)
+  })
+
+  it('holds its place when frames resume after a long gap', async () => {
+    const runFrame = stubFrames()
+    const scroller = await openEventPanel({ scrollHeight: 1000, clientHeight: 400 })
+
+    await act(async () => {
+      click(container.querySelector('[aria-label="Iniciar desplazamiento"]')!)
+    })
+    await flush()
+    await runFrame(0)
+    for (let time = 100; time <= 1000; time += 100) await runFrame(time)
+    expect(scroller.scrollTop).toBeCloseTo(30, 1)
+
+    // The tab slept for half a minute: the frame that resumes must not spend it.
+    await runFrame(31000)
+    expect(scroller.scrollTop).toBeCloseTo(33, 1)
+    expect(container.querySelector('[aria-label="Pausar desplazamiento"]')).not.toBeNull()
   })
 
   it('does not reveal the event controls on a drag and clamps the scroll speed', async () => {

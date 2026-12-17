@@ -27,6 +27,10 @@ type Props = {
 // A finger that travels further than this is scrolling, not tapping for the controls.
 const TAP_SLOP = 8
 
+// The browser pauses animation frames in a hidden tab; a capped gap keeps the
+// return from spending the whole suspension on one jump ahead.
+const MAX_FRAME_MS = 100
+
 function FontControl({ fontSize, onFontSize }: { fontSize: number; onFontSize: (size: number) => void }) {
   return (
     <div className="font-control" role="group" aria-label="Tamaño de letra">
@@ -102,7 +106,8 @@ export function Reader({
     const tick = (now: number) => {
       if (last !== null) {
         const max = Math.max(0, el.scrollHeight - el.clientHeight)
-        const next = el.scrollTop + (scrollSpeed * (now - last)) / 1000
+        const elapsed = Math.min(Math.max(now - last, 0), MAX_FRAME_MS)
+        const next = el.scrollTop + (scrollSpeed * elapsed) / 1000
         if (next >= max) {
           el.scrollTop = max
           setScrolling(false)
