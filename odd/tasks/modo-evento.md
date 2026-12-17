@@ -21,11 +21,23 @@ S3. «Sii» — respuesta a «¿Querés que armemos el MVP del modo evento (auto
 
 | ID | Spec | Ruta | Qué entrega | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | S3 | inline | Modo evento: ocultar chrome, panel al tocar, wake lock | pendiente |
-| T2 | S2, S3 | inline | Auto-scroll con velocidad persistida, pausa al tocar y freno al final | pendiente |
+| T1 | S3 | inline | Modo evento: ocultar chrome, panel al tocar, wake lock | `3208c39` |
+| T2 | S2, S3 | inline | Auto-scroll con velocidad persistida, pausa al tocar y freno al final | `a749317` |
+
+Slice boundary: el trabajo completo suma 827 líneas autoradas en dos commits sobre la rama `feat/modo-evento` (`3208c39` 513 líneas: T1 + tests + CSS del modo evento; `a749317` 314 líneas: T2 + tests + docs). La forma de entrega (push de la rama, PR o merge a `main`) queda a decisión del dueño.
 
 ## Log
 
 L1. «Que podemso merjorar en la experiencia UI/UX para que en el evento sea facil y legible leer las letras de canciones??»
 L2. «Y tu recomendación va a funcionar sin internt por ejemplo el auto-scroll??»
 L3. «Sii» — aprueba crear el documento de tareas e implementar por partes el MVP: auto-scroll + wake lock + ocultar chrome.
+L4. Evidencia T1 (`3208c39`): RED observado con las 3 pruebas nuevas de `src/App.test.tsx` (fallaban con «no button containing Modo evento»); luego `npx tsc --noEmit` limpio y `npx vitest run` → 9 archivos, 119 tests verdes. `npm run build` + `node scripts/check-offline.mjs` ✓ (9 entradas precacheadas, 11 archivos, mismo precache que antes: no se agregaron assets).
+    - `src/components/Reader.tsx`: botón «Modo evento» bajo el encabezado; en modo evento no renderiza `.reader-bar` ni `h1`/artista/etiquetas, pasa `data-event` al `.reader-scroll`, apaga el resaltado de búsqueda (`terms={[]}`) y el toque con menos de 8 px de movimiento muestra/oculta el panel flotante (un arrastre no lo dispara). `salir` devuelve el lector normal.
+    - `src/App.tsx`: estado `eventMode` y `data-event` en `.app` (oculta la lista también en dos paneles); se sale del modo evento al cambiar de canción o volver a la lista.
+    - `src/hooks/useWakeLock.ts`: pide `screen` mientras el modo evento está abierto, re-pide en `visibilitychange` cuando la pestaña vuelve visible, suelta al salir y no hace nada si `navigator.wakeLock` no existe. Probado con un stub de `wakeLock` en App.test.tsx y por los demás tests que corren en jsdom sin la API.
+    - `src/styles.css`: tokens `--stage-bg` (#000) y `--stage-text` (#fff) con variante clara, `.app[data-event]` (1fr, sin sidebar), `.reader-scroll[data-event]` (fondo/color de escenario y padding con área segura), `.event-enter`, `.event-panel` flotante (blur 10 px, radio 16 px) y `.event-exit`. `design/system.md` y `README.md` actualizados.
+L5. Evidencia T2 (`a749317`): RED observado con 4 pruebas nuevas (3 de `src/App.test.tsx` y 1 de `src/lib/prefs.test.ts`); luego `npx tsc --noEmit` limpio y `npx vitest run` → 10 archivos, 123 tests verdes. `npm run build` + `node scripts/check-offline.mjs` ✓ y el CSS compilado contiene `.event-enter`, `.event-panel`, `.scroll-toggle` y `.speed-control`.
+    - `src/lib/prefs.ts`: `scrollSpeed` en `Prefs` (10–120 px/s, paso 5, default 30) con clamp al cargar y guardar; `src/lib/prefs.test.ts` cubre clamp y default.
+    - `src/components/Reader.tsx`: play/pausa y stepper de velocidad en el panel; el bucle `requestAnimationFrame` avanza `scrollTop` a `scrollSpeed` px/s (timestamp entre frames), frena en la última línea y, si se vuelve a reproducir desde el final, arranca desde arriba; `pointerdown` pausa mientras el dedo está apoyado y `pointerup`/`pointercancel` retoman (un arrastre no toca el panel).
+    - `src/styles.css`: el stepper de velocidad comparte reglas con `.font-control` y `.scroll-toggle` con `.event-exit`. `design/system.md` (fila Auto-scroll, Motion) y `README.md` actualizados.
+    - Todo local: sin fetch ni assets nuevos; offline verificado con el build y `check-offline`.
