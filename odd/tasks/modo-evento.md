@@ -24,7 +24,7 @@ S3. «Sii» — respuesta a «¿Querés que armemos el MVP del modo evento (auto
 | T1 | S3 | inline | Modo evento: ocultar chrome, panel al tocar, wake lock | `3208c39` |
 | T2 | S2, S3 | inline | Auto-scroll con velocidad persistida, pausa al tocar y freno al final | `a749317` |
 
-Slice boundary: el trabajo completo suma 827 líneas autoradas en dos commits sobre la rama `feat/modo-evento` (`3208c39` 513 líneas: T1 + tests + CSS del modo evento; `a749317` 314 líneas: T2 + tests + docs). La forma de entrega (push de la rama, PR o merge a `main`) queda a decisión del dueño.
+Slice boundary: el trabajo completo suma 908 líneas autoradas en cuatro commits sobre la rama `feat/modo-evento`: `3208c39` (513 líneas: T1 + tests + CSS del modo evento), `a749317` (314: T2 + tests + docs), `42d7393` (doc de tareas) y `23127fa` (fix del tema claro + dos regresiones pedidas por el verificador). La forma de entrega (push de la rama, PR o merge a `main`) queda a decisión del dueño.
 
 ## Log
 
@@ -41,3 +41,4 @@ L5. Evidencia T2 (`a749317`): RED observado con 4 pruebas nuevas (3 de `src/App.
     - `src/components/Reader.tsx`: play/pausa y stepper de velocidad en el panel; el bucle `requestAnimationFrame` avanza `scrollTop` a `scrollSpeed` px/s (timestamp entre frames), frena en la última línea y, si se vuelve a reproducir desde el final, arranca desde arriba; `pointerdown` pausa mientras el dedo está apoyado y `pointerup`/`pointercancel` retoman (un arrastre no toca el panel).
     - `src/styles.css`: el stepper de velocidad comparte reglas con `.font-control` y `.scroll-toggle` con `.event-exit`. `design/system.md` (fila Auto-scroll, Motion) y `README.md` actualizados.
     - Todo local: sin fetch ni assets nuevos; offline verificado con el build y `check-offline`.
+L6. Verificación independiente (`gentle-ai-verify`, Risk: item 3): S1 y S2 cumplidos; S3 incumplido en tema claro porque `[data-theme='light']` pisaba `--stage-bg`/`--stage-text` con la paleta de página. Arreglado en `23127fa` (los tokens de escenario valen en ambos temas; `design/system.md` y `README.md` alineados) y se agregaron dos regresiones pedidas: un arrastre no abre el panel de controles (`tap` con `dy: 20`), y cambiar la canción abierta por teclado suelta el wake lock. Evidencia final: `npx tsc --noEmit` limpio; `npx vitest run` → 10 archivos, 125 tests verdes; `npm run build` + `node scripts/check-offline.mjs` ✓ (9 entradas, 11 archivos); el CSS compilado no tiene tokens de escenario en el bloque del tema claro. Advisories del verificador aceptados sin cambio: el número de velocidad no muestra «px/s» (igual que el tamaño de letra, que muestra «19» sin «px») y el clamp redondea sin ajustar al paso de 5 (la UI solo mueve de a 5).
