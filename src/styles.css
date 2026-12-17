@@ -10,6 +10,10 @@
   --accent-soft: rgba(124, 140, 248, 0.16);
   --danger: #f0708a;
   --ok: #63d2a4;
+  /* Event mode drops everything that is not the lyric: white on a black sheet
+     for OLED panels, and the light theme keeps the page palette. */
+  --stage-bg: #000;
+  --stage-text: #fff;
   --radius: 12px;
   --ui-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
   /* Lyrics carry the reading, so they use the screen-tuned system sans:
@@ -37,6 +41,8 @@
   --text-faint: #7b8293;
   --accent: #4552c8;
   --accent-soft: rgba(69, 82, 200, 0.12);
+  --stage-bg: #f7f7fa;
+  --stage-text: #191c24;
   color-scheme: light;
 }
 
@@ -127,6 +133,7 @@ button {
 }
 
 .main {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -152,6 +159,15 @@ button {
   .sidebar {
     border-right: 1px solid var(--line);
   }
+}
+
+/* Event mode reads the lyric alone, even on the two-pane layout. */
+.app[data-event='true'] {
+  grid-template-columns: 1fr;
+}
+
+.app[data-event='true'] .sidebar {
+  display: none;
 }
 
 /* ---------- sidebar header ---------- */
@@ -931,6 +947,85 @@ mark {
   white-space: pre-wrap;
   overflow-wrap: break-word;
   margin: 0;
+}
+
+/* Event mode: the lyric is the only thing on the sheet. */
+.reader-scroll[data-event='true'] {
+  background: var(--stage-bg);
+  color: var(--stage-text);
+  padding: calc(28px + var(--safe-top)) calc(18px + var(--safe-right)) calc(36px + var(--safe-bottom))
+    calc(18px + var(--safe-left));
+}
+
+.event-enter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 44px;
+  padding: 0 16px;
+  margin-bottom: 22px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-elev);
+  color: var(--text-dim);
+  font-size: 14.5px;
+  font-weight: 540;
+  transition: background 0.12s, color 0.12s;
+}
+
+.event-enter:active {
+  background: var(--bg-elev-2);
+  color: var(--text);
+}
+
+@media (hover: hover) {
+  .event-enter:hover {
+    color: var(--text);
+  }
+}
+
+/* Floating controls of event mode: hidden until a tap on the lyrics calls them,
+   so the reading position never shifts when they come and go. */
+.event-panel {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: max(8px, var(--safe-bottom));
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-elev) 92%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+
+.event-exit {
+  height: 48px;
+  min-width: 52px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text-dim);
+  font-size: 15px;
+  font-weight: 540;
+  transition: background 0.12s, color 0.12s;
+}
+
+.event-exit:active {
+  background: var(--bg-elev-2);
+  color: var(--text);
+}
+
+@media (hover: hover) {
+  .event-exit:hover {
+    color: var(--text);
+  }
 }
 
 .welcome {

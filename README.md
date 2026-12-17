@@ -80,6 +80,7 @@ La interfaz es una sola columna en el teléfono (lista → lector con botón **�
 - Controles grandes: botones de 52 px, filas y chips más altos, buscador de 54 px con texto de 17 px, y un botón flotante de 58 px. Sin `:hover` en pantallas táctiles, así no queda estado colgado al tocar.
 - El buscador y los campos usan 16 px de tipografía: iOS no hace zoom al enfocar.
 - En el lector, el control **A− / A+** mueve el tamaño de la letra entre 16 y 40 px y lo recuerda; el número del medio muestra el valor actual.
+- **Modo evento** (botón «Modo evento» bajo el título): oculta la barra, el título, el artista y las etiquetas y deja solo la letra a pantalla completa sobre negro puro con letra blanca en tema oscuro (la lista también se retira en pantalla ancha), sin resaltar los términos de la búsqueda. Mantiene la pantalla despierta con el Screen Wake Lock mientras está abierto y, donde el navegador no lo tiene, sigue funcionando igual. Un toque en la letra muestra u oculta el panel flotante con **A− / A+** y **Salir**.
 - Arriba a la izquierda de la lista, junto a **Letras**, otro **A− / A+** mueve el tamaño de los títulos entre 14 y 26 px (18 px por defecto) y lo recuerda: sirve para achicar los títulos y ver más filas o agrandarlos sin abrir el lector.
 - Los diálogos ocupan la pantalla completa con acciones al pie (Cancelar / Guardar a lo ancho), y el footer respeta el área segura.
 - **En el rincón del pulgar viven dos cosas**: una **barra de búsqueda** de 50 px que solo dice «Buscar en las letras…», y el **botón flotante de 58 px** que se despliega en **Nueva** / **Importar**. Cuando una búsqueda queda activa, la barra muestra lo que estás buscando y una **×** de 44 px la limpia sin abrir el teclado. **Seleccionar**, **Exportar** y **Tema** están en el menú **⋯** del encabezado. Los controles del lector (volver, A−/A+, editar) siguen en una barra al pie, con botones de 52 px y A−/A+ de 52×48 px con la letra a 19 px.
@@ -111,6 +112,7 @@ src/
   App.tsx              composición: lista + lector + diálogos + atajos
   components/          Reader, SongList, Editor, ImportDialog, Highlighted, Icons
   hooks/useSongs.ts    estado de la biblioteca sobre IndexedDB
+  hooks/useWakeLock.ts mantiene la pantalla despierta en modo evento
   lib/db.ts            store de canciones (list/get/put/del/bulkMerge/count/clear)
   lib/search.ts        índice invertido y ranking
   lib/normalize.ts     normalización (acentos, mayúsculas, puntuación)

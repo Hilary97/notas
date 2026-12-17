@@ -848,4 +848,111 @@ describe('App', () => {
     expect(left.map((song) => song.title)).toEqual(['Otra Canción'])
     confirm.mockRestore()
   })
+
+  it('enters event mode with only the lyrics and toggles the controls with a tap', async () => {
+    await act(async () => {
+      click(container.querySelectorAll('.row')[0]!)
+    })
+    await flush()
+
+    await act(async () => {
+      click(byText('Modo evento'))
+    })
+    await flush()
+
+    // Solo la letra: sin barra, sin encabezado, sin lista a los costados.
+    expect(container.querySelector('.reader-bar')).toBeNull()
+    expect(container.querySelector('.reader h1')).toBeNull()
+    expect(container.querySelector('.reader pre')?.textContent).toContain('la luna llena sobre el mar')
+    expect(container.querySelector('.reader-scroll')?.getAttribute('data-event')).toBe('true')
+    expect(container.querySelector('.app')?.getAttribute('data-event')).toBe('true')
+    expect(container.querySelector('.event-panel')).toBeNull()
+
+    // Un toque en la letra trae los controles; otro los retira.
+    await act(async () => {
+      tap(container.querySelector('.reader-scroll')!)
+    })
+    await flush()
+    expect(container.querySelector('.event-panel')).not.toBeNull()
+    expect(byText('Salir')).not.toBeNull()
+
+    await act(async () => {
+      tap(container.querySelector('.reader-scroll')!)
+    })
+    await flush()
+    expect(container.querySelector('.event-panel')).toBeNull()
+
+    // Salir devuelve el lector de siempre.
+    await act(async () => {
+      tap(container.querySelector('.reader-scroll')!)
+    })
+    await flush()
+    await act(async () => {
+      click(byText('Salir'))
+    })
+    await flush()
+    expect(container.querySelector('.event-panel')).toBeNull()
+    expect(container.querySelector('.reader-bar')).not.toBeNull()
+    expect(container.querySelector('.reader h1')?.textContent).toBe('Otra Canción')
+    expect(container.querySelector('.app')?.getAttribute('data-event')).toBeNull()
+  })
+
+  it('drops the search highlight once event mode shows only the lyrics', async () => {
+    const input = await openSearch()
+    await act(async () => {
+      type(input, 'luna')
+    })
+    await flush()
+    await act(async () => {
+      click(container.querySelector('.row')!)
+    })
+    await flush()
+    expect(container.querySelector('.reader mark')).not.toBeNull()
+
+    await act(async () => {
+      click(byText('Modo evento'))
+    })
+    await flush()
+    expect(container.querySelector('.reader mark')).toBeNull()
+  })
+
+  it('keeps the screen awake while event mode is open and releases it on exit', async () => {
+    const release = vi.fn().mockResolvedValue(undefined)
+    const request = vi.fn().mockResolvedValue({ release })
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } })
+
+    try {
+      await act(async () => {
+        click(container.querySelectorAll('.row')[0]!)
+      })
+      await flush()
+      await act(async () => {
+        click(byText('Modo evento'))
+      })
+      await flush()
+
+      expect(request).toHaveBeenCalledWith('screen')
+      expect(request).toHaveBeenCalledTimes(1)
+
+      // El navegador suelta el lock al ocultar la pestaña; al volver se pide de nuevo.
+      await act(async () => {
+        document.dispatchEvent(new Event('visibilitychange'))
+      })
+      await flush()
+      expect(request).toHaveBeenCalledTimes(2)
+
+      await act(async () => {
+        tap(container.querySelector('.reader-scroll')!)
+      })
+      await flush()
+      await act(async () => {
+        click(byText('Salir'))
+      })
+      await flush()
+
+      expect(release).toHaveBeenCalled()
+    } finally {
+      Reflect.deleteProperty(navigator, 'wakeLock')
+    }
+  })
 })

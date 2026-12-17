@@ -31,6 +31,8 @@ The default theme is dark (`:root`); `[data-theme='light']` swaps the palette.
 | `--accent-soft` | `rgba(124, 140, 248, 0.16)` | Selected row fill, focus halo, `::selection` | `src/styles.css` |
 | `--danger` | `#f0708a` | Delete action, duplicate marker | `src/styles.css` |
 | `--ok` | `#63d2a4` | Offline/ready status dot | `src/styles.css` |
+| `--stage-bg` | `#000` | Event mode sheet behind the lyric | `src/styles.css` |
+| `--stage-text` | `#fff` | Event mode lyric colour | `src/styles.css` |
 
 Light theme overrides (`[data-theme='light']`):
 
@@ -45,6 +47,8 @@ Light theme overrides (`[data-theme='light']`):
 | `--text-faint` | `#7b8293` | Tertiary text, placeholders | `src/styles.css` |
 | `--accent` | `#4552c8` | Primary action, selection, focus | `src/styles.css` |
 | `--accent-soft` | `rgba(69, 82, 200, 0.12)` | Selected row fill, focus halo | `src/styles.css` |
+| `--stage-bg` | `#f7f7fa` | Event mode sheet (keeps the light page palette) | `src/styles.css` |
+| `--stage-text` | `#191c24` | Event mode lyric colour | `src/styles.css` |
 
 Derived fills always come from `color-mix`, never new hex values: text at 10/16/22
 percent for chips and clear buttons, accent at 32 % for `<mark>`, accent at 45 %
@@ -160,6 +164,9 @@ beyond these colour transitions.
 | Selection | `aria-selected="true"` = `--accent-soft` fill + accent border at 45 %; the header becomes count + *Todas* / *Cancelar* and the floating action steps aside | `src/styles.css` |
 | Font steppers | 48 px buttons inside a bordered pill; 40 px only at ≥ 821 px with a fine pointer | `src/styles.css` |
 | Reader bar | bottom bar with back control on phones, text size control and status dot at the right | `src/styles.css` |
+| Event entry | *Modo evento* pill under the lyric header: 44 px tall, radius 999 px, `--bg-elev` surface | `src/styles.css` |
+| Event mode | `data-event="true"` on the app and the scroll pane: the sidebar, reader bar and title/artist/tags hide, the sheet turns `--stage-bg` with `--stage-text` and search highlights drop | `src/styles.css` |
+| Event panel | floating card at the bottom edge, revealed by tapping the lyrics: font stepper + *Salir*; radius 16 px, blur 10 px, 8 px grid | `src/styles.css` |
 | Dialog | full screen on phones, centred card ≤ 760 px and ≤ 86 vh above 821 px | `src/styles.css` |
 | Toast | fixed above the bottom safe area, centred, one accent action | `src/styles.css` |
 | Status dot | 7 px dot, `--ok` ready / `--text-faint` offline, label hidden below 430 px | `src/styles.css` |

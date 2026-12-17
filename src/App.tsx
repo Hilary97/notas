@@ -30,6 +30,7 @@ export default function App() {
   const [toast, setToast] = useState<Toast | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [fabOpen, setFabOpen] = useState(false)
+  const [eventMode, setEventMode] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const fabRef = useRef<HTMLDivElement>(null)
@@ -68,6 +69,11 @@ export default function App() {
 
   useEffect(() => {
     if (selectedId) setPrefs((current) => (current.lastSongId === selectedId ? current : { ...current, lastSongId: selectedId }))
+  }, [selectedId])
+
+  // Event mode belongs to the lyric that is open: switching songs leaves it.
+  useEffect(() => {
+    setEventMode(false)
   }, [selectedId])
 
   useEffect(() => {
@@ -310,7 +316,12 @@ export default function App() {
   }
 
   return (
-    <div className="app" data-view={mobileView} data-searching={searchOpen ? 'true' : undefined}>
+    <div
+      className="app"
+      data-view={mobileView}
+      data-searching={searchOpen ? 'true' : undefined}
+      data-event={eventMode ? 'true' : undefined}
+    >
       <aside className="sidebar" data-selecting={selecting ? 'true' : undefined}>
         <div className="top-block">
           {selecting ? (
@@ -600,8 +611,13 @@ export default function App() {
             terms={activeTerms}
             fontSize={prefs.fontSize}
             onFontSize={(fontSize) => setPrefs((current) => ({ ...current, fontSize }))}
+            eventMode={eventMode}
+            onEventMode={setEventMode}
             onEdit={() => setEditor({ song: selected })}
-            onBack={() => setMobileView('list')}
+            onBack={() => {
+              setEventMode(false)
+              setMobileView('list')
+            }}
           />
         ) : (
           <div className="welcome">
