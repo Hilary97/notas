@@ -26,7 +26,7 @@ S4. «agregame que al presionar el boton de modo evento se inice el scroll autam
 | --- | --- | --- | --- | --- |
 | T1 | S3 | inline | Modo evento: ocultar chrome, panel al tocar, wake lock | `3208c39` |
 | T2 | S2, S3 | inline | Auto-scroll con velocidad persistida, pausa al tocar y freno al final | `a749317` |
-| T3 | S4 | inline | El auto-scroll arranca al entrar en modo evento, sin apretar play | `383e9fe` |
+| T3 | S4 | inline | El auto-scroll arranca al entrar en modo evento, sin apretar play | `872f12f` |
 
 Slice boundary: el trabajo completo suma 908 líneas autoradas en cuatro commits sobre la rama `feat/modo-evento`: `3208c39` (513 líneas: T1 + tests + CSS del modo evento), `a749317` (314: T2 + tests + docs), `42d7393` (doc de tareas) y `23127fa` (fix del tema claro + dos regresiones pedidas por el verificador). La forma de entrega (push de la rama, PR o merge a `main`) queda a decisión del dueño.
 
