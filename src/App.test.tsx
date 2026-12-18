@@ -975,6 +975,17 @@ describe('App', () => {
     confirm.mockRestore()
   })
 
+  it('keeps the Modo evento button in the bottom bar within thumb reach', async () => {
+    await act(async () => {
+      click(container.querySelectorAll('.row')[0]!)
+    })
+    await flush()
+
+    const enter = container.querySelector('.reader-bar .event-enter')
+    expect(enter?.textContent).toContain('Modo evento')
+    expect(container.querySelector('.reader .event-enter')).toBeNull()
+  })
+
   it('enters event mode with only the lyrics and toggles the controls with a tap', async () => {
     await act(async () => {
       click(container.querySelectorAll('.row')[0]!)

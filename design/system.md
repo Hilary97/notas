@@ -168,8 +168,8 @@ beyond these colour transitions. The auto-scroll moves the scroll position from
 | Selection | `aria-selected="true"` = `--accent-soft` fill + accent border at 45 %; the header becomes count + *Todas* / *Cancelar* and the floating action steps aside | `src/styles.css` |
 | Font steppers | 48 px buttons inside a bordered pill; 40 px only at ≥ 821 px with a fine pointer | `src/styles.css` |
 | Speed stepper | same pill and button rules as the font stepper; 10–120 px/s in 5 px/s steps, value `14px` `--text-faint` tabular | `src/styles.css` |
-| Reader bar | bottom bar with back control on phones, text size control and status dot at the right | `src/styles.css` |
-| Event entry | *Modo evento* pill under the lyric header: 44 px tall, radius 999 px, `--bg-elev` surface | `src/styles.css` |
+| Reader bar | bottom bar with back control on phones, the *Modo evento* pill, text size control, edit control and status dot | `src/styles.css` |
+| Event entry | *Modo evento* pill in the reader bar: 48 px tall, radius 999 px, `--bg-elev` surface; icon only below 560 px (52 px pill, `aria-label` keeps the name) | `src/styles.css` |
 | Event mode | `data-event="true"` on the app and the scroll pane: the sidebar, reader bar and title/artist/tags hide, the sheet turns `--stage-bg` with `--stage-text` and search highlights drop | `src/styles.css` |
 | Event panel | floating card at the bottom edge, revealed by tapping the lyrics: font stepper, auto-scroll play/pause, speed stepper and *Salir*; radius 16 px, blur 10 px, 8 px grid | `src/styles.css` |
 | Auto-scroll | 48 px play/pause button plus a speed stepper (10–120 px/s in 5 px/s steps, 30 px/s default, saved as `scrollSpeed`); it pauses while a finger rests on the lyrics, resumes on lift and stops at the last line | `src/styles.css`, `src/components/Reader.tsx` |
@@ -178,9 +178,10 @@ beyond these colour transitions. The auto-scroll moves the scroll position from
 | Editor data panel | summary button (`aria-expanded`) reveals title, artist, tag chips (44 px, `aria-pressed` = accent border + soft fill) with *+ Nueva*, and *Borrar letra* in `--danger` (44 px) | `src/styles.css` |
 | Editor footer | word count plus «Borrador guardado» / «Sin cambios» with a 7 px dot (`--ok` / `--text-faint`); a save error swaps in a `--danger` line with a 44 px *Reintentar* button | `src/styles.css` |
 | Toast | fixed above the bottom safe area, centred, one accent action | `src/styles.css` |
-| Status dot | 7 px dot, `--ok` ready / `--text-faint` offline, label hidden below 430 px | `src/styles.css` |
+| Status dot | 7 px dot, `--ok` ready / `--text-faint` offline, hidden below 560 px (the bar needs the room for the event pill) | `src/styles.css` |
 | Focus | every field swaps border to `--accent` plus a 3 px haloing ring | `src/styles.css` |
 
-Breakpoints in use: `560px` (dialog footer and two-column field rows), `820/821px`
-(single pane vs two panes), `430px` (drop the status label), and
-`@media (hover: hover)` for every hover style.
+Breakpoints in use: `560px` (dialog footer and two-column field rows; reader bar
+drops the status dot and the event pill label, and tightens the font stepper),
+`820/821px` (single pane vs two panes), and `@media (hover: hover)` for every
+hover style.

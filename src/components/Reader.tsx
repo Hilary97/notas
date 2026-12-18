@@ -192,6 +192,18 @@ export function Reader({
             sin conexión
           </span>
           <div className="spacer" />
+          {/* The bar lives at the bottom edge, so entering event mode stays under
+              the thumb instead of calling for a scroll back to the title. */}
+          <button
+            type="button"
+            className="event-enter"
+            onClick={() => onEventMode(true)}
+            aria-label="Modo evento"
+            title="Modo evento"
+          >
+            <ExpandIcon size={18} />
+            <span className="event-enter-label">Modo evento</span>
+          </button>
           <FontControl fontSize={fontSize} onFontSize={onFontSize} />
           {onEdit && (
             <button type="button" className="icon-btn" onClick={onEdit} title="Editar">
@@ -275,10 +287,6 @@ export function Reader({
                   ))}
                 </div>
               )}
-              <button type="button" className="event-enter" onClick={() => onEventMode(true)}>
-                <ExpandIcon size={18} />
-                Modo evento
-              </button>
             </>
           )}
           <pre>
