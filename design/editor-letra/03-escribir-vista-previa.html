@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Editor de letra — 03 Escribir y vista previa</title>
+<style>
+  :root {
+    --bg: #0d0f13;
+    --bg-elev: #14171d;
+    --bg-elev-2: #1b1f27;
+    --line: #262b35;
+    --text: #e7e9f0;
+    --text-dim: #9aa2b4;
+    --text-faint: #6b7385;
+    --accent: #7c8cf8;
+    --accent-soft: rgba(124, 140, 248, 0.16);
+    --danger: #f0708a;
+    --ok: #63d2a4;
+    --radius: 12px;
+    --ui-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+    --lyrics-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --lyrics-size: 19px;
+    --list-size: 18px;
+    --ui-size: 16.5px;
+    --tap: 52px;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 34px 40px 56px;
+    width: 1440px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--ui-font);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .doc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 40px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .doc-head h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em; font-weight: 660; }
+  .doc-head p { margin: 0; color: var(--text-dim); max-width: 76ch; font-size: 14px; }
+  .doc-head .badge { border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font-size: 13px; color: var(--text-dim); max-width: 360px; flex: 0 0 auto; line-height: 1.4; }
+  .doc-head .badge b { color: var(--accent); font-weight: 600; }
+
+  .stage { display: flex; gap: 26px; margin-top: 26px; align-items: flex-start; }
+  figure { margin: 0; }
+
+  .phone {
+    width: 390px; height: 844px; border-radius: 46px;
+    border: 1px solid var(--line); background: var(--bg-elev);
+    position: relative; overflow: hidden;
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.45);
+  }
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+  .statusbar { height: 47px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font-size: 14px; font-weight: 600; color: var(--text-dim); }
+  .statusbar .icons { display: flex; align-items: center; gap: 6px; }
+  .home-ind { flex: 0 0 auto; height: 22px; display: grid; place-items: center; }
+  .home-ind i { display: block; width: 134px; height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--text) 40%, transparent); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: var(--tap); padding: 0 18px; border-radius: 13px;
+    border: 1px solid var(--line); color: var(--text); font: inherit;
+    font-weight: 540; font-size: 16.5px; background: none;
+    transition: background 0.12s, border-color 0.15s;
+  }
+  .btn.primary { background: var(--accent); border-color: transparent; color: #fff; font-weight: 600; }
+  .btn.ghost { border-color: transparent; color: var(--text-dim); }
+  .btn.small { height: 44px; padding: 0 12px; font-size: 15px; border-radius: 12px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* segmented control */
+  .seg-head { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 2px 12px 10px; border-bottom: 1px solid var(--line); }
+  .seg { flex: 1 1 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 13px; background: var(--bg-elev-2); }
+  .seg button {
+    min-height: 44px; border: 0; border-radius: 9px; background: none;
+    color: var(--text-dim); font: inherit; font-size: 15px; font-weight: 560;
+    transition: background 0.12s, color 0.12s;
+  }
+  .seg button[aria-pressed='true'] { background: var(--bg-elev); color: var(--text); box-shadow: 0 1px 0 var(--line); }
+
+  /* write mode */
+  .write { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .write[hidden] { display: none; }
+  .meta { flex: 0 0 auto; display: grid; gap: 10px; padding: 12px 14px 10px; border-bottom: 1px solid var(--line); }
+  .meta-row { display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; }
+  .field { display: grid; gap: 5px; }
+  .field label, .field .label { font-size: 12px; color: var(--text-dim); letter-spacing: 0.02em; text-transform: uppercase; }
+  .field input {
+    width: 100%; height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 11px;
+    background: var(--bg-elev-2); color: var(--text); font: inherit; font-size: 17px;
+  }
+  .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
+  .mini-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mini-tags .chip {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px;
+    border-radius: 999px; border: 1px solid var(--line); color: var(--text-dim); font: inherit; font-size: 13.5px; background: none;
+  }
+  .mini-tags .chip[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .mini-tags .chip.add { border-style: dashed; color: var(--text-faint); }
+
+  .lyric-wrap { flex: 1 1 auto; min-height: 0; display: flex; }
+  .lyric-input {
+    flex: 1 1 auto; width: 100%; min-height: 0; resize: none;
+    border: 0; outline: none; background: transparent; color: var(--text);
+    font-family: var(--lyrics-font); font-size: var(--lyrics-size);
+    line-height: 1.95; letter-spacing: 0.01em; padding: 14px 16px 8px;
+  }
+  .write-foot { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 8px 14px 4px; border-top: 1px solid var(--line); }
+  .write-foot .status { font-size: 13px; color: var(--text-faint); font-variant-numeric: tabular-nums; display: grid; gap: 1px; }
+  .write-foot .status b { color: var(--text-dim); font-weight: 560; }
+  .write-foot .btn.primary { margin-left: auto; }
+
+  /* preview mode: exactly like the reader */
+  .preview { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
+  .preview[hidden] { display: none; }
+  .preview-scroll { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 18px 18px 10px; }
+  .preview article { max-width: 66ch; margin: 0 auto; }
+  .preview h1 { margin: 0 0 4px; font-size: 1.65rem; line-height: 1.22; letter-spacing: -0.02em; font-weight: 640; }
+  .preview .artist { color: var(--text-dim); margin: 0 0 12px; font-size: 15px; }
+  .preview .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+  .preview .tag { font-size: 12px; color: var(--text-faint); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+  .preview pre { font-family: var(--lyrics-font); font-size: var(--lyrics-size); line-height: 1.95; letter-spacing: 0.01em; white-space: pre-wrap; margin: 0; }
+  .preview-foot { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 8px 14px 4px; border-top: 1px solid var(--line); background: var(--bg-elev); }
+  .preview-foot .note { font-size: 13px; color: var(--text-faint); }
+  .preview-foot .btn.primary { margin-left: auto; }
+
+  figcaption { margin-top: 14px; width: 390px; }
+  figcaption .state { font-size: 12px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); font-weight: 620; }
+  figcaption ul { margin: 8px 0 0; padding-left: 18px; color: var(--text-dim); font-size: 13.5px; line-height: 1.5; }
+  figcaption li { margin-bottom: 3px; }
+
+  aside.notes { width: 360px; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 16px; background: var(--bg-elev); padding: 20px 22px; }
+  aside.notes h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-faint); }
+  aside.notes h3 { margin: 20px 0 6px; font-size: 15px; font-weight: 620; }
+  aside.notes p, aside.notes li { color: var(--text-dim); font-size: 13.5px; line-height: 1.55; margin: 0 0 6px; }
+  aside.notes ul { margin: 0; padding-left: 18px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="doc-head">
+    <div>
+      <h1>03 · Escribir y vista previa</h1>
+      <p>
+        Un control segmentado arriba alterna entre escribir la letra y verla tal como se va a leer
+        en el evento —misma tipografía, mismo negro, mismo tamaño—. Los datos quedan compactos
+        arriba y Guardar cierra las dos vistas.
+      </p>
+    </div>
+    <div class="badge"><b>Tradeoff:</b> permite verificar la legibilidad antes de guardar; suma un cambio de modo y una pantalla más para recorrer.</div>
+  </div>
+
+  <div class="stage">
+    <figure>
+      <div class="phone" data-mode="write">
+        <div class="screen">
+          <div class="statusbar">
+            <span>9:41</span>
+            <span class="icons" aria-hidden="true">
+              <svg width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 8.5a11 11 0 0 1 16 0M3.6 10.6a7.5 7.5 0 0 1 10.8 0M6.6 11a3.5 3.5 0 0 1 4.8 0"/></svg>
+              <svg width="24" height="12" viewBox="0 0 24 12" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="19" height="10" rx="3"/><path d="M22 4.5v3"/><rect x="3" y="3" width="13" height="6" rx="1.5" fill="currentColor" stroke="none"/></svg>
+            </span>
+          </div>
+
+          <div class="seg-head">
+            <button type="button" class="btn ghost small" aria-label="Cerrar">Cancelar</button>
+            <div class="seg" role="group" aria-label="Modo del editor">
+              <button type="button" data-seg="write" aria-pressed="true">Escribir</button>
+              <button type="button" data-seg="preview" aria-pressed="false">Vista previa</button>
+            </div>
+          </div>
+
+          <div class="write" data-panel="write">
+            <div class="meta">
+              <div class="meta-row">
+                <div class="field">
+                  <label for="t3">Título</label>
+                  <input id="t3" value="Corazón de Luna" />
+                </div>
+                <div class="field">
+                  <label for="a3">Artista</label>
+                  <input id="a3" value="Los Marcianos" />
+                </div>
+              </div>
+              <div class="field">
+                <span class="label">Etiquetas</span>
+                <div class="mini-tags" role="group" aria-label="Etiquetas">
+                  <button type="button" class="chip" aria-pressed="true">balada</button>
+                  <button type="button" class="chip" aria-pressed="true">en vivo</button>
+                  <button type="button" class="chip" aria-pressed="false">Misa</button>
+                  <button type="button" class="chip add">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="lyric-wrap">
+              <textarea class="lyric-input" id="l3" aria-label="Letra" spellcheck="false" rows="8">Corazón de luna, llena la calle de luz.
+El último tren se va sin vos
+y en el andén queda tu nombre
+escrito con tiza en el piso.
+
+No me esperes despierta esta noche,
+voy a llegar cuando aclare.
+Si me ves entre la gente,
+no me sueltes la mano.
+
+Corazón de luna, llena la calle de luz.</textarea>
+            </div>
+
+            <div class="write-foot">
+              <span class="status"><b id="w3">47 palabras</b>cambios sin guardar</span>
+              <button type="button" class="btn primary">Guardar</button>
+            </div>
+            <div class="home-ind"><i></i></div>
+          </div>
+
+          <div class="preview" data-panel="preview" hidden>
+            <div class="preview-scroll">
+              <article>
+                <h1>Corazón de Luna</h1>
+                <p class="artist">Los Marcianos</p>
+                <div class="tags"><span class="tag">balada</span><span class="tag">en vivo</span></div>
+                <pre>Corazón de luna, llena la calle de luz.
+El último tren se va sin vos
+y en el andén queda tu nombre
+escrito con tiza en el piso.
+
+No me esperes despierta esta noche,
+voy a llegar cuando aclare.
+Si me ves entre la gente,
+no me sueltes la mano.
+
+Corazón de luna, llena la calle de luz.</pre>
+              </article>
+            </div>
+            <div class="preview-foot">
+              <span class="note">Así se va a leer</span>
+              <button type="button" class="btn primary">Guardar</button>
+            </div>
+            <div class="home-ind"><i></i></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>
+        <div class="state">Escribir</div>
+        <ul>
+          <li>El segmentado ocupa el lugar del título de la pantalla: un toque para verse en el lector.</li>
+          <li>Título, artista y etiquetas quedan en dos filas compactas; la letra se lleva el resto.</li>
+          <li>Guardar y el estado de cambios viven abajo, al alcance del pulgar.</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone" data-mode="preview">
+        <div class="screen">
+          <div class="statusbar">
+            <span>9:41</span>
+            <span class="icons" aria-hidden="true">
+              <svg width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 8.5a11 11 0 0 1 16 0M3.6 10.6a7.5 7.5 0 0 1 10.8 0M6.6 11a3.5 3.5 0 0 1 4.8 0"/></svg>
+              <svg width="24" height="12" viewBox="0 0 24 12" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="19" height="10" rx="3"/><path d="M22 4.5v3"/><rect x="3" y="3" width="13" height="6" rx="1.5" fill="currentColor" stroke="none"/></svg>
+            </span>
+          </div>
+
+          <div class="seg-head">
+            <button type="button" class="btn ghost small" aria-label="Cerrar">Cancelar</button>
+            <div class="seg" role="group" aria-label="Modo del editor">
+              <button type="button" data-seg="write" aria-pressed="false">Escribir</button>
+              <button type="button" data-seg="preview" aria-pressed="true">Vista previa</button>
+            </div>
+          </div>
+
+          <div class="write" data-panel="write" hidden>
+            <div class="meta">
+              <div class="meta-row">
+                <div class="field">
+                  <label for="t4">Título</label>
+                  <input id="t4" value="Corazón de Luna" />
+                </div>
+                <div class="field">
+                  <label for="a4">Artista</label>
+                  <input id="a4" value="Los Marcianos" />
+                </div>
+              </div>
+              <div class="field">
+                <span class="label">Etiquetas</span>
+                <div class="mini-tags" role="group" aria-label="Etiquetas">
+                  <button type="button" class="chip" aria-pressed="true">balada</button>
+                  <button type="button" class="chip" aria-pressed="true">en vivo</button>
+                  <button type="button" class="chip" aria-pressed="false">Misa</button>
+                  <button type="button" class="chip add">+</button>
+                </div>
+              </div>
+            </div>
+            <div class="lyric-wrap">
+              <textarea class="lyric-input" id="l4" aria-label="Letra" spellcheck="false" rows="8">Corazón de luna, llena la calle de luz.
+El último tren se va sin vos
+y en el andén queda tu nombre
+escrito con tiza en el piso.
+
+No me esperes despierta esta noche,
+voy a llegar cuando aclare.
+Si me ves entre la gente,
+no me sueltes la mano.
+
+Corazón de luna, llena la calle de luz.</textarea>
+            </div>
+            <div class="write-foot">
+              <span class="status"><b id="w4">47 palabras</b>cambios sin guardar</span>
+              <button type="button" class="btn primary">Guardar</button>
+            </div>
+            <div class="home-ind"><i></i></div>
+          </div>
+
+          <div class="preview" data-panel="preview">
+            <div class="preview-scroll">
+              <article>
+                <h1>Corazón de Luna</h1>
+                <p class="artist">Los Marcianos</p>
+                <div class="tags"><span class="tag">balada</span><span class="tag">en vivo</span></div>
+                <pre>Corazón de luna, llena la calle de luz.
+El último tren se va sin vos
+y en el andén queda tu nombre
+escrito con tiza en el piso.
+
+No me esperes despierta esta noche,
+voy a llegar cuando aclare.
+Si me ves entre la gente,
+no me sueltes la mano.
+
+Corazón de luna, llena la calle de luz.</pre>
+              </article>
+            </div>
+            <div class="preview-foot">
+              <span class="note">Así se va a leer</span>
+              <button type="button" class="btn primary">Guardar</button>
+            </div>
+            <div class="home-ind"><i></i></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>
+        <div class="state">Vista previa</div>
+        <ul>
+          <li>La letra se dibuja como en el lector: 19 px, línea 1.95, tracking 0.01em, título y etiquetas reales.</li>
+          <li>Guardar sigue en el pie: se puede confirmar desde la vista previa sin volver a escribir.</li>
+          <li>El segmentado siempre visible vuelve a «Escribir» con un toque.</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <aside class="notes">
+      <h2>Notas de la dirección</h2>
+      <p>Estrategia: el editor puede mostrar cómo se va a leer la letra antes de guardar, usando exactamente la tipografía y el fondo del lector.</p>
+      <h3>Cómo se arma</h3>
+      <ul>
+        <li><b>Control segmentado</b> (Escribir / Vista previa) en el encabezado, con <code>aria-pressed</code> y 44 px de alto.</li>
+        <li><b>Datos compactos</b>: título y artista en una fila de dos campos, etiquetas en chips chicos de 40 px.</li>
+        <li><b>Hoja de escritura</b> con la tipografía del lector (19 px / 1.95 / 0.01em).</li>
+        <li><b>Vista previa</b> con el artículo del lector: título, artista, chips y letra a 19 px sobre <code>--bg</code>.</li>
+        <li><b>Pie</b> con estado y Guardar en ambas vistas.</li>
+      </ul>
+      <h3>Estados que cubre</h3>
+      <ul>
+        <li>Escribir y vista previa intercambiables con el mismo borrador.</li>
+        <li>Cambios sin guardar visibles en el pie; Guardar disponible en las dos vistas.</li>
+        <li>Error de guardado: el mensaje aparece junto al botón Guardar y no se pierde el texto.</li>
+      </ul>
+      <h3>Qué resigna</h3>
+      <p>Un modo más que aprender y mantener; el segmentado le quita unos píxeles al alto de la letra.</p>
+      <h3>Tokens usados</h3>
+      <p>Los de <code>design/system.md</code>: superficies <code>--bg</code>/<code>--bg-elev</code>/<code>--bg-elev-2</code>, <code>--line</code>, textos <code>--text</code>/<code>--text-dim</code>/<code>--text-faint</code>, <code>--accent</code>/<code>--accent-soft</code>; tipografías del sistema; radios 11/12/13/999.</p>
+    </aside>
+  </div>
+
+<script>
+  (function () {
+    document.querySelectorAll('.phone').forEach(function (phone) {
+      var segs = phone.querySelectorAll('.seg button');
+      var panels = phone.querySelectorAll('[data-panel]');
+      var setMode = function (mode) {
+        phone.setAttribute('data-mode', mode);
+        segs.forEach(function (seg) {
+          seg.setAttribute('aria-pressed', String(seg.getAttribute('data-seg') === mode));
+        });
+        panels.forEach(function (panel) {
+          panel.hidden = panel.getAttribute('data-panel') !== mode;
+        });
+      };
+      segs.forEach(function (seg) {
+        seg.addEventListener('click', function () { setMode(seg.getAttribute('data-seg')); });
+      });
+
+      var area = phone.querySelector('.lyric-input');
+      var out = phone.querySelector('.write-foot .status b');
+      if (area && out) {
+        var update = function () {
+          var count = area.value.trim().split(/\s+/).filter(Boolean).length;
+          out.textContent = count + (count === 1 ? ' palabra' : ' palabras');
+        };
+        area.addEventListener('input', update);
+        update();
+      }
+
+      phone.querySelectorAll('.mini-tags .chip[aria-pressed]').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          chip.setAttribute('aria-pressed', chip.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+        });
+      });
+    });
+  })();
+</script>
+</body>
+</html>

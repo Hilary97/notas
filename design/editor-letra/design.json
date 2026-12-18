@@ -1,0 +1,27 @@
+{
+  "title": "Letras — editor de una letra",
+  "brief": "Rediseño de la pantalla de edición que se abre con el lápiz del lector: título, artista, etiquetas, letra, guardar, cancelar y borrar en un teléfono. Tres estrategias estructurales distintas para el mismo formulario.",
+  "artboards": [
+    {
+      "file": "01-letra-primero.html",
+      "title": "Letra primero",
+      "tradeoff": "Máximo espacio para la letra y borrador guardado que nunca pierde cambios; editar título, artista o etiquetas pide un toque extra.",
+      "width": 1440,
+      "height": 1240
+    },
+    {
+      "file": "02-ficha-etiquetas.html",
+      "title": "Ficha con etiquetas tocables",
+      "tradeoff": "Todo a la vista, etiquetas como chips tocables y cierre con confirmación; la letra comparte pantalla con los datos y se ve menos texto a la vez.",
+      "width": 1440,
+      "height": 1240
+    },
+    {
+      "file": "03-escribir-vista-previa.html",
+      "title": "Escribir y vista previa",
+      "tradeoff": "Deja ver la letra como se leerá en el evento antes de guardar; agrega un modo más y una pantalla para recorrer.",
+      "width": 1440,
+      "height": 1240
+    }
+  ]
+}

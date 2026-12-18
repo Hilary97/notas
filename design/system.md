@@ -5,7 +5,7 @@ here is invented: every value below exists in the file named under each table.
 
 Sources read:
 
-- `src/styles.css` — all tokens, breakpoints and component rules (1106 lines).
+- `src/styles.css` — all tokens, breakpoints and component rules (1455 lines).
 - `index.html` — only `theme-color` (`#0d0f13`) and the viewport meta.
 
 Shape of the product: one full-height shell with two panes on wide screens
@@ -68,8 +68,8 @@ meaning are tokens; the rest are fixed values inside component rules.
 | `--ui-font` | `-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif` | All shell text | `src/styles.css` |
 | `--lyrics-font` | `system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif` | Reader lyrics, editor textarea | `src/styles.css` |
 | `--ui-size` | `16.5px` | `body` base size | `src/styles.css` |
-| `--list-size` | `18px` | Song title in a row (user-adjustable 15–23 px) | `src/styles.css` |
-| `--lyrics-size` | `19px` | Lyrics body (user-adjustable 15–27 px) | `src/styles.css` |
+| `--list-size` | `18px` | Song title in a row (user-adjustable 14–26 px) | `src/styles.css` |
+| `--lyrics-size` | `19px` | Lyrics body (user-adjustable 16–40 px) | `src/styles.css` |
 
 Fixed sizes in component rules, all from `src/styles.css`:
 
@@ -109,12 +109,14 @@ tokens that do exist are sized to the device, not to rhythm.
 
 Observed spacing values (`src/styles.css`): page gutters `10–18px` plus the safe
 area; component gap `2–12px`; row padding `14px 16px`; sidebar header
-`10px` top; reader block `20px 18px 28px`; dialog body `14px`; list bottom
-reserve `20px` plus safe area.
+`10px` top; reader block `20px 18px 28px` (event mode `28px 18px 36px`, both
+plus the safe areas); dialog body `14px`; list bottom reserve `20px` plus safe
+area.
 
 Radius in use: `7px` kbd, `8px` tick and mark, `9px` small buttons, `11px`
-fields, `12px` font control, `13px` buttons and search field, `14px` rows and
-action bar buttons, `16px` desktop dialog, `999px` chips.
+fields, `12px` font and speed controls, `13px` buttons and search field, `14px`
+rows and action bar buttons, `16px` desktop dialog and event panel, `999px`
+chips.
 
 ## Shadows
 
@@ -165,12 +167,16 @@ beyond these colour transitions. The auto-scroll moves the scroll position from
 | Song row | full-width button, `14px 16px`, `14px` radius, 26 px custom tick on the left | `src/styles.css` |
 | Selection | `aria-selected="true"` = `--accent-soft` fill + accent border at 45 %; the header becomes count + *Todas* / *Cancelar* and the floating action steps aside | `src/styles.css` |
 | Font steppers | 48 px buttons inside a bordered pill; 40 px only at ≥ 821 px with a fine pointer | `src/styles.css` |
+| Speed stepper | same pill and button rules as the font stepper; 10–120 px/s in 5 px/s steps, value `14px` `--text-faint` tabular | `src/styles.css` |
 | Reader bar | bottom bar with back control on phones, text size control and status dot at the right | `src/styles.css` |
 | Event entry | *Modo evento* pill under the lyric header: 44 px tall, radius 999 px, `--bg-elev` surface | `src/styles.css` |
 | Event mode | `data-event="true"` on the app and the scroll pane: the sidebar, reader bar and title/artist/tags hide, the sheet turns `--stage-bg` with `--stage-text` and search highlights drop | `src/styles.css` |
 | Event panel | floating card at the bottom edge, revealed by tapping the lyrics: font stepper, auto-scroll play/pause, speed stepper and *Salir*; radius 16 px, blur 10 px, 8 px grid | `src/styles.css` |
 | Auto-scroll | 48 px play/pause button plus a speed stepper (10–120 px/s in 5 px/s steps, 30 px/s default, saved as `scrollSpeed`); it pauses while a finger rests on the lyrics, resumes on lift and stops at the last line | `src/styles.css`, `src/components/Reader.tsx` |
 | Dialog | full screen on phones, centred card ≤ 760 px and ≤ 86 vh above 821 px | `src/styles.css` |
+| Editor | `.dialog.editor` fills the height (`100dvh - --kb` on phones, `min(86vh, 900px)` above 821 px): header with 44 px Cancelar / title / 44 px Guardar, 54 px foldable data summary, full-height lyric textarea (`--lyrics-size`, line-height `1.95`, tracking `0.01em`) and a footer with word count and draft state | `src/styles.css` |
+| Editor data panel | summary button (`aria-expanded`) reveals title, artist, tag chips (44 px, `aria-pressed` = accent border + soft fill) with *+ Nueva*, and *Borrar letra* in `--danger` (44 px) | `src/styles.css` |
+| Editor footer | word count plus «Borrador guardado» / «Sin cambios» with a 7 px dot (`--ok` / `--text-faint`); a save error swaps in a `--danger` line with a 44 px *Reintentar* button | `src/styles.css` |
 | Toast | fixed above the bottom safe area, centred, one accent action | `src/styles.css` |
 | Status dot | 7 px dot, `--ok` ready / `--text-faint` offline, label hidden below 430 px | `src/styles.css` |
 | Focus | every field swaps border to `--accent` plus a 3 px haloing ring | `src/styles.css` |

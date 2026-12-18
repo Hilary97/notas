@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Editor de letra — 02 Ficha con etiquetas tocables</title>
+<style>
+  :root {
+    --bg: #0d0f13;
+    --bg-elev: #14171d;
+    --bg-elev-2: #1b1f27;
+    --line: #262b35;
+    --text: #e7e9f0;
+    --text-dim: #9aa2b4;
+    --text-faint: #6b7385;
+    --accent: #7c8cf8;
+    --accent-soft: rgba(124, 140, 248, 0.16);
+    --danger: #f0708a;
+    --ok: #63d2a4;
+    --radius: 12px;
+    --ui-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+    --lyrics-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --lyrics-size: 19px;
+    --list-size: 18px;
+    --ui-size: 16.5px;
+    --tap: 52px;
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 34px 40px 56px;
+    width: 1440px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--ui-font);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .doc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 40px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+  .doc-head h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em; font-weight: 660; }
+  .doc-head p { margin: 0; color: var(--text-dim); max-width: 76ch; font-size: 14px; }
+  .doc-head .badge { border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font-size: 13px; color: var(--text-dim); max-width: 360px; flex: 0 0 auto; line-height: 1.4; }
+  .doc-head .badge b { color: var(--accent); font-weight: 600; }
+
+  .stage { display: flex; gap: 26px; margin-top: 26px; align-items: flex-start; }
+  figure { margin: 0; }
+
+  .phone {
+    width: 390px; height: 844px; border-radius: 46px;
+    border: 1px solid var(--line); background: var(--bg-elev);
+    position: relative; overflow: hidden;
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.45);
+  }
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+  .statusbar { height: 47px; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font-size: 14px; font-weight: 600; color: var(--text-dim); }
+  .statusbar .icons { display: flex; align-items: center; gap: 6px; }
+  .home-ind { flex: 0 0 auto; height: 22px; display: grid; place-items: center; }
+  .home-ind i { display: block; width: 134px; height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--text) 40%, transparent); }
+
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 44px; min-width: 44px; padding: 0 10px;
+    border: 1px solid var(--line); border-radius: 13px;
+    color: var(--text-dim); background: none; font: inherit; font-size: 15px;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: var(--tap); padding: 0 18px; border-radius: 13px;
+    border: 1px solid var(--line); color: var(--text); font: inherit;
+    font-weight: 540; font-size: 16.5px; background: none;
+    transition: background 0.12s, border-color 0.15s;
+  }
+  .btn.primary { background: var(--accent); border-color: transparent; color: #fff; font-weight: 600; }
+  .btn.ghost { border-color: transparent; color: var(--text-dim); }
+  .btn.danger { border-color: transparent; color: var(--danger); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* sheet header with handle */
+  .sheet-head { flex: 0 0 auto; padding: 4px 16px 10px; border-bottom: 1px solid var(--line); }
+  .handle { width: 40px; height: 5px; border-radius: 999px; background: color-mix(in srgb, var(--text) 30%, transparent); margin: 0 auto 8px; }
+  .head-row { display: flex; align-items: center; gap: 10px; }
+  .head-row h2 { margin: 0 auto 0 0; font-size: 17.5px; font-weight: 620; letter-spacing: -0.01em; }
+  .dirty { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-faint); }
+  .dirty i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-faint); }
+
+  .body { flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 14px 14px 6px; display: grid; gap: 14px; align-content: start; }
+  .field { display: grid; gap: 6px; }
+  .field label, .field .label { font-size: 12.5px; color: var(--text-dim); letter-spacing: 0.02em; text-transform: uppercase; }
+  .field input {
+    width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--line); border-radius: 11px;
+    background: var(--bg-elev-2); color: var(--text); font: inherit; font-size: 17px;
+  }
+  .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
+  .field-row { display: grid; gap: 14px; }
+
+  .tag-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px;
+    border-radius: 999px; border: 1px solid var(--line); color: var(--text-dim);
+    font: inherit; font-size: 14.5px; background: none;
+    transition: background 0.12s, color 0.12s, border-color 0.12s;
+  }
+  .chip[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .chip .x { font-size: 12px; opacity: 0.8; }
+  .chip.add { border-style: dashed; color: var(--text-faint); }
+  .tags-hint { font-size: 13px; color: var(--text-faint); margin: 2px 0 0; }
+
+  .lyrics-field textarea {
+    width: 100%; min-height: 230px; resize: none; border: 1px solid var(--line); border-radius: 11px;
+    background: var(--bg-elev-2); color: var(--text); padding: 14px;
+    font-family: var(--lyrics-font); font-size: 18px; line-height: 1.8; letter-spacing: 0.01em;
+  }
+  .lyrics-field textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); outline: none; }
+  .lyrics-meta { display: flex; gap: 8px; font-size: 13px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+  .lyrics-meta .mid { margin-left: auto; }
+
+  .sheet-foot { flex: 0 0 auto; display: flex; gap: 10px; padding: 10px 14px 4px; border-top: 1px solid var(--line); background: var(--bg-elev); }
+  .sheet-foot .btn { flex: 1 1 0; min-width: 0; }
+  .sheet-foot .btn.primary { flex: 1.25 1 0; }
+
+  /* confirm dialog over the editor */
+  .screen.dimmed .behind { filter: blur(1px); opacity: 0.45; pointer-events: none; }
+  .confirm-backdrop { position: absolute; inset: 0; background: rgba(6, 7, 10, 0.62); display: grid; place-items: center; padding: 20px; z-index: 5; }
+  .confirm { width: 100%; border: 1px solid var(--line); border-radius: 16px; background: var(--bg-elev); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45); padding: 20px 18px 16px; }
+  .confirm h3 { margin: 0 0 8px; font-size: 17.5px; font-weight: 620; letter-spacing: -0.01em; }
+  .confirm p { margin: 0 0 18px; color: var(--text-dim); font-size: 14.5px; line-height: 1.5; }
+  .confirm .actions { display: grid; gap: 10px; }
+  .confirm .btn { width: 100%; }
+  .confirm .btn.danger { border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent); color: var(--danger); }
+
+  figcaption { margin-top: 14px; width: 390px; }
+  figcaption .state { font-size: 12px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); font-weight: 620; }
+  figcaption ul { margin: 8px 0 0; padding-left: 18px; color: var(--text-dim); font-size: 13.5px; line-height: 1.5; }
+  figcaption li { margin-bottom: 3px; }
+
+  aside.notes { width: 360px; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 16px; background: var(--bg-elev); padding: 20px 22px; }
+  aside.notes h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--text-faint); }
+  aside.notes h3 { margin: 20px 0 6px; font-size: 15px; font-weight: 620; }
+  aside.notes p, aside.notes li { color: var(--text-dim); font-size: 13.5px; line-height: 1.55; margin: 0 0 6px; }
+  aside.notes ul { margin: 0; padding-left: 18px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="doc-head">
+    <div>
+      <h1>02 · Ficha con etiquetas tocables</h1>
+      <p>
+        Una ficha con todo a la vista: título, artista, etiquetas como chips tocables (las del cuaderno
+        y las nuevas), y una letra que crece y scrollea con la página en vez de tener su propio scroll.
+        Al cerrar con cambios sin guardar, el editor pregunta antes de descartar.
+      </p>
+    </div>
+    <div class="badge"><b>Tradeoff:</b> todo visible y sin scroll anidado; la letra comparte pantalla con los datos, así que se ve menos texto a la vez.</div>
+  </div>
+
+  <div class="stage">
+    <figure>
+      <div class="phone">
+        <div class="screen">
+          <div class="statusbar">
+            <span>9:41</span>
+            <span class="icons" aria-hidden="true">
+              <svg width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 8.5a11 11 0 0 1 16 0M3.6 10.6a7.5 7.5 0 0 1 10.8 0M6.6 11a3.5 3.5 0 0 1 4.8 0"/></svg>
+              <svg width="24" height="12" viewBox="0 0 24 12" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="19" height="10" rx="3"/><path d="M22 4.5v3"/><rect x="3" y="3" width="13" height="6" rx="1.5" fill="currentColor" stroke="none"/></svg>
+            </span>
+          </div>
+
+          <div class="sheet-head">
+            <div class="handle" aria-hidden="true"></div>
+            <div class="head-row">
+              <h2>Editar letra</h2>
+              <span class="dirty"><i></i>Cambios sin guardar</span>
+              <button type="button" class="icon-btn" aria-label="Más acciones">⋯</button>
+            </div>
+          </div>
+
+          <div class="body">
+            <div class="field-row">
+              <div class="field">
+                <label for="t2">Título</label>
+                <input id="t2" value="Corazón de Luna" />
+              </div>
+              <div class="field">
+                <label for="a2">Artista</label>
+                <input id="a2" value="Los Marcianos" />
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="label" id="tags-label">Etiquetas</span>
+              <div class="tag-row" role="group" aria-labelledby="tags-label">
+                <button type="button" class="chip" aria-pressed="true">balada <span class="x" aria-hidden="true">×</span></button>
+                <button type="button" class="chip" aria-pressed="true">en vivo <span class="x" aria-hidden="true">×</span></button>
+                <button type="button" class="chip" aria-pressed="false">Misa</button>
+                <button type="button" class="chip" aria-pressed="false">Mis Melodias</button>
+                <button type="button" class="chip add">+ Nueva</button>
+              </div>
+              <p class="tags-hint">Tocá para sumar o quitar; las sugerencias salen de tus cuadernos.</p>
+            </div>
+
+            <div class="field lyrics-field">
+              <label for="l2">Letra</label>
+              <textarea id="l2" spellcheck="false" rows="11">Corazón de luna, llena la calle de luz.
+El último tren se va sin vos
+y en el andén queda tu nombre
+escrito con tiza en el piso.
+
+No me esperes despierta esta noche,
+voy a llegar cuando aclare.
+Si me ves entre la gente,
+no me sueltes la mano.
+
+Corazón de luna, llena la calle de luz.</textarea>
+              <div class="lyrics-meta">
+                <span id="words2">47 palabras</span>
+                <span>·</span>
+                <span>12 líneas</span>
+                <span class="mid">Guardado hace 2 min</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sheet-foot">
+            <button type="button" class="btn ghost">Cancelar</button>
+            <button type="button" class="btn primary">Guardar</button>
+          </div>
+          <div class="home-ind"><i></i></div>
+        </div>
+      </div>
+      <figcaption>
+        <div class="state">Ficha completa · etiquetas tocables</div>
+        <ul>
+          <li>Etiquetas como chips de 44 px: las activas con borde y fondo de acento, las del cuaderno asoman como sugerencias.</li>
+          <li>La letra crece con el contenido: la página entera scrollea, sin un segundo scroll dentro del campo.</li>
+          <li>Borrar vive en el menú ⋯ del encabezado, no al lado de Guardar.</li>
+          <li>Estado «Cambios sin guardar» arriba, junto al menú, para saber si ya se puede cerrar tranquilo.</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone">
+        <div class="screen dimmed">
+          <div class="behind" aria-hidden="true" style="display:flex;flex-direction:column;flex:1;min-height:0">
+            <div class="statusbar">
+              <span>9:41</span>
+              <span class="icons"></span>
+            </div>
+            <div class="sheet-head">
+              <div class="handle"></div>
+              <div class="head-row">
+                <h2>Editar letra</h2>
+                <span class="dirty"><i></i>Cambios sin guardar</span>
+              </div>
+            </div>
+            <div class="body">
+              <div class="field-row">
+                <div class="field"><label>Título</label><input value="Corazón de Luna" tabindex="-1" /></div>
+              </div>
+              <div class="field lyrics-field">
+                <label>Letra</label>
+                <textarea tabindex="-1" rows="10">Corazón de luna, llena la calle de luz.
+El último tren se va sin vos
+y en el andén queda tu nombre
+escrito con tiza en el piso.</textarea>
+              </div>
+            </div>
+            <div class="sheet-foot">
+              <button type="button" class="btn ghost" tabindex="-1">Cancelar</button>
+              <button type="button" class="btn primary" tabindex="-1">Guardar</button>
+            </div>
+            <div class="home-ind"><i></i></div>
+          </div>
+
+          <div class="confirm-backdrop">
+            <div class="confirm" role="alertdialog" aria-modal="true" aria-labelledby="discard-title" aria-describedby="discard-text">
+              <h3 id="discard-title">¿Descartar los cambios?</h3>
+              <p id="discard-text">Lo que escribiste en «Corazón de Luna» todavía no se guardó. Si cerrás ahora se pierde.</p>
+              <div class="actions">
+                <button type="button" class="btn primary">Seguir editando</button>
+                <button type="button" class="btn danger">Descartar cambios</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <figcaption>
+        <div class="state">Cerrar con cambios sin guardar</div>
+        <ul>
+          <li>Cancelar, la X o Esc no cierran en seco: un diálogo pregunta antes de perder lo escrito.</li>
+          <li>La acción segura («Seguir editando») es la primaria; descartar queda como acción de peligro separada.</li>
+          <li>Mismo patrón para confirmar «Borrar letra», con el nombre de la canción en el texto.</li>
+        </ul>
+      </figcaption>
+    </figure>
+
+    <aside class="notes">
+      <h2>Notas de la dirección</h2>
+      <p>Estrategia: nada escondido. La ficha muestra todos los datos de la canción a la vez, con etiquetas reconocibles y un cierre seguro.</p>
+      <h3>Cómo se arma</h3>
+      <ul>
+        <li><b>Hoja con tirador</b> estilo bottom sheet, título y menú ⋯ (Borrar, mover a cuaderno).</li>
+        <li><b>Campos</b> con las reglas actuales: <code>--bg-elev-2</code>, radio 11 px, acento + halo de 3 px al enfocar, texto 17 px.</li>
+        <li><b>Etiquetas</b>: chips de 44 px con <code>aria-pressed</code>; las sugerencias son las etiquetas de la biblioteca; «+ Nueva» pide solo el nombre.</li>
+        <li><b>Letra</b>: textarea que crece con el contenido; el scroll es el de la página.</li>
+        <li><b>Doble barrera</b>: estado «Cambios sin guardar» + alertdialog antes de descartar.</li>
+      </ul>
+      <h3>Estados que cubre</h3>
+      <ul>
+        <li>Edición completa con etiquetas activas y sugerencias.</li>
+        <li>Cierre con cambios sin guardar (confirmación).</li>
+        <li>Guardado fallido: el mensaje en línea conserva los datos para reintentar.</li>
+      </ul>
+      <h3>Qué resigna</h3>
+      <p>Con el teclado abierto queda poco alto para la letra: los metadatos fijos compiten con el texto.</p>
+      <h3>Tokens usados</h3>
+      <p>Los de <code>design/system.md</code>: <code>--bg-elev</code>/<code>--bg-elev-2</code>, <code>--line</code>, <code>--text</code>/<code>--text-dim</code>/<code>--text-faint</code>, <code>--accent</code>/<code>--accent-soft</code>, <code>--danger</code>, <code>--ok</code>; radios 11/13/16/999; fuentes del sistema.</p>
+    </aside>
+  </div>
+
+<script>
+  (function () {
+    var chips = document.querySelectorAll('.tag-row .chip[aria-pressed]');
+    chips.forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        var pressed = chip.getAttribute('aria-pressed') === 'true';
+        chip.setAttribute('aria-pressed', String(!pressed));
+        var x = chip.querySelector('.x');
+        if (!pressed && !x) {
+          x = document.createElement('span');
+          x.className = 'x';
+          x.setAttribute('aria-hidden', 'true');
+          x.textContent = '×';
+          chip.appendChild(x);
+        } else if (pressed && x) {
+          x.remove();
+        }
+      });
+    });
+
+    var area = document.getElementById('l2');
+    var words = document.getElementById('words2');
+    if (area && words) {
+      var update = function () {
+        var count = area.value.trim().split(/\s+/).filter(Boolean).length;
+        words.textContent = count + (count === 1 ? ' palabra' : ' palabras');
+      };
+      area.addEventListener('input', update);
+      update();
+    }
+  })();
+</script>
+</body>
+</html>

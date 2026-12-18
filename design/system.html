@@ -17,6 +17,8 @@
     --accent-soft: rgba(124, 140, 248, 0.16);
     --danger: #f0708a;
     --ok: #63d2a4;
+    --stage-bg: #000;
+    --stage-text: #fff;
     --radius: 12px;
     --ui-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
     --lyrics-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -200,7 +202,13 @@
   .danger-btn { flex: 1 1 0; min-height: 54px; border-radius: 14px; background: var(--danger); color: #1a0d12; font-size: 16px; font-weight: 620; border: 0; }
 
   /* steppers */
-  .font-control { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 12px; }
+  .font-control,
+  .speed-control { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 12px; }
+  .speed-control button { height: 48px; min-width: 52px; border-radius: 12px; color: var(--text-dim); font-size: 19px; font-weight: 560; background: none; font-variant-numeric: tabular-nums; }
+  .speed-control .speed-value { min-width: 36px; text-align: center; font-size: 14px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
+  .event-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 8px; width: max-content; border: 1px solid var(--line); border-radius: 16px; background: color-mix(in srgb, var(--bg-elev) 92%, transparent); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4); }
+  .event-exit { display: inline-flex; align-items: center; justify-content: center; height: 48px; min-width: 52px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; color: var(--text-dim); font-weight: 540; font-size: 15px; background: none; }
+  .event-enter { display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 16px; margin-bottom: 22px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-elev); color: var(--text-dim); font-size: 14.5px; font-weight: 540; }
   .font-control button { height: 48px; min-width: 52px; border-radius: 12px; color: var(--text-dim); font-size: 19px; font-weight: 560; background: none; font-variant-numeric: tabular-nums; }
   .font-control button:hover { color: var(--text); background: var(--bg-elev-2); }
   .font-control .font-value { min-width: 36px; text-align: center; font-size: 14px; color: var(--text-faint); font-variant-numeric: tabular-nums; }
@@ -267,6 +275,8 @@
     <div class="swatch"><div class="chip-color" style="background:#7c8cf8"></div><div class="meta"><span class="tok">--accent</span><span class="val">#7c8cf8</span><span class="use">Primary action, focus</span></div></div>
     <div class="swatch"><div class="chip-color" style="background:rgba(240,112,138,1)"></div><div class="meta"><span class="tok">--danger</span><span class="val">#f0708a</span><span class="use">Delete, duplicates</span></div></div>
     <div class="swatch"><div class="chip-color" style="background:#63d2a4"></div><div class="meta"><span class="tok">--ok</span><span class="val">#63d2a4</span><span class="use">Ready/offline dot</span></div></div>
+    <div class="swatch"><div class="chip-color" style="background:#000"></div><div class="meta"><span class="tok">--stage-bg</span><span class="val">#000</span><span class="use">Event mode sheet</span></div></div>
+    <div class="swatch"><div class="chip-color" style="background:#fff"></div><div class="meta"><span class="tok">--stage-text</span><span class="val">#fff</span><span class="use">Event mode lyric</span></div></div>
   </div>
 
   <h2>Colors — light override</h2>
@@ -449,6 +459,22 @@
         </span>
         <div class="toast">Canción eliminada <button class="toast-action" type="button">Deshacer</button></div>
       </div>
+      <div class="demo" style="margin-top:18px">
+        <div class="event-panel">
+          <span class="font-control">
+            <button type="button" aria-label="Texto más chico">A−</button>
+            <span class="font-value">19</span>
+            <button type="button" aria-label="Texto más grande">A+</button>
+          </span>
+          <button class="event-exit" type="button" aria-label="Iniciar desplazamiento">▶</button>
+          <span class="speed-control" role="group" aria-label="Velocidad de desplazamiento">
+            <button type="button" aria-label="Desplazamiento más lento">−</button>
+            <span class="speed-value">30</span>
+            <button type="button" aria-label="Desplazamiento más rápido">+</button>
+          </span>
+          <button class="event-exit" type="button">Salir</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -462,6 +488,7 @@
 El último tren se va sin vos,
 y en el andén queda tu nombre
 escrito con tiza en el piso.</pre>
+      <button class="event-enter" type="button" style="margin:18px 0 0">⤢ Modo evento</button>
     </div>
     <div class="card">
       <div class="demo">

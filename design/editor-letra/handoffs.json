@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "01-letra-primero.html",
+  "handoffs": {
+    "01-letra-primero.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-18T00:04:57.659Z",
+      "startedAt": "2026-12-18T00:05:23.402Z",
+      "implementedAt": "2026-12-18T00:07:50.911Z",
+      "note": "Implemented in src/components/Editor.tsx + src/lib/editorDraft.ts + styles.css: full-height lyric textarea, foldable data panel with tag chips, top Cancelar/Guardar, word count + local draft status, error with Reintentar. 130 tests green, build + check-offline ok.",
+      "previewUrl": "http://127.0.0.1:4173/"
+    }
+  }
+}
