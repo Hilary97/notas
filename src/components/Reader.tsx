@@ -89,9 +89,10 @@ export function Reader({
 
   useEffect(() => {
     // Entering or leaving event mode starts with the controls out of the way;
-    // a tap on the lyrics brings them back.
+    // a tap on the lyrics brings them back. The reading rolls on its own as
+    // soon as the stage opens, so the play button is only ever a pause.
     setChromeVisible(false)
-    setScrolling(false)
+    setScrolling(eventMode)
     setTouchPaused(false)
   }, [eventMode])
 

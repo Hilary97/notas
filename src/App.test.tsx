@@ -1146,14 +1146,37 @@ describe('App', () => {
     })
   }
 
+  it('starts the auto-scroll as soon as event mode opens, without pressing play', async () => {
+    const runFrame = stubFrames()
+    await act(async () => {
+      click(container.querySelectorAll('.row')[0]!)
+    })
+    await flush()
+    await act(async () => {
+      click(byText('Modo evento'))
+    })
+    await flush()
+    const scroller = container.querySelector<HTMLElement>('.reader-scroll')!
+    Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 1000 })
+    Object.defineProperty(scroller, 'clientHeight', { configurable: true, value: 400 })
+
+    // 30 px/s default: no play press needed, the reading advances on its own.
+    await runFrame(0)
+    for (let time = 100; time <= 1000; time += 100) await runFrame(time)
+    expect(scroller.scrollTop).toBeCloseTo(30, 1)
+
+    await act(async () => {
+      tap(scroller)
+    })
+    await flush()
+    expect(container.querySelector('[aria-label="Pausar desplazamiento"]')).not.toBeNull()
+  })
+
   it('auto-scrolls the lyrics and holds them while a finger is on the glass', async () => {
     const runFrame = stubFrames()
     const scroller = await openEventPanel({ scrollHeight: 1000, clientHeight: 400 })
 
-    await act(async () => {
-      click(container.querySelector('[aria-label="Iniciar desplazamiento"]')!)
-    })
-    await flush()
+    // Opening the stage already rolled the reading; the button offers the pause.
     expect(container.querySelector('[aria-label="Pausar desplazamiento"]')).not.toBeNull()
 
     // 30 px/s default: the first frame sets the clock, then each 100 ms frame
@@ -1190,10 +1213,6 @@ describe('App', () => {
     const runFrame = stubFrames()
     const scroller = await openEventPanel({ scrollHeight: 1000, clientHeight: 400 })
 
-    await act(async () => {
-      click(container.querySelector('[aria-label="Iniciar desplazamiento"]')!)
-    })
-    await flush()
     await runFrame(0)
     for (let time = 100; time <= 500; time += 100) await runFrame(time)
     expect(scroller.scrollTop).toBeCloseTo(15, 1)
@@ -1226,6 +1245,12 @@ describe('App', () => {
   it('stops the auto-scroll at the last line and starts over when played again', async () => {
     const runFrame = stubFrames()
     const scroller = await openEventPanel({ scrollHeight: 1000, clientHeight: 400 })
+    // Pause first: the loop reads its starting position when the play press
+    // arms it, so the last line has to be in place before pressing play.
+    await act(async () => {
+      click(container.querySelector('[aria-label="Pausar desplazamiento"]')!)
+    })
+    await flush()
     scroller.scrollTop = 595
 
     await act(async () => {
@@ -1265,10 +1290,6 @@ describe('App', () => {
     const runFrame = stubFrames()
     const scroller = await openEventPanel({ scrollHeight: 1000, clientHeight: 400 })
 
-    await act(async () => {
-      click(container.querySelector('[aria-label="Iniciar desplazamiento"]')!)
-    })
-    await flush()
     await runFrame(0)
     for (let time = 100; time <= 1000; time += 100) await runFrame(time)
     expect(scroller.scrollTop).toBeCloseTo(30, 1)
@@ -1292,11 +1313,6 @@ describe('App', () => {
         pixels = Math.floor(next)
       },
     })
-
-    await act(async () => {
-      click(container.querySelector('[aria-label="Iniciar desplazamiento"]')!)
-    })
-    await flush()
 
     // 30 px/s over one second in 25 ms frames: 0.75 px per frame, under a pixel.
     await runFrame(0)
