@@ -307,12 +307,31 @@ describe('App', () => {
 
     const title = container.querySelector<HTMLInputElement>('#song-title')!
     const lyrics = container.querySelector<HTMLTextAreaElement>('#song-lyrics')!
-    const tags = container.querySelector<HTMLInputElement>('#song-tags')!
     await act(async () => {
       typeInto(title, 'Noche Clara')
       typeInto(lyrics, 'una luz sobre el río')
-      typeInto(tags, 'propia, balada')
     })
+    // Las etiquetas se suman desde el chip «+ Nueva».
+    await act(async () => {
+      click(byText('+ Nueva'))
+    })
+    await flush()
+    const firstTag = container.querySelector<HTMLInputElement>('[aria-label="Nueva etiqueta"]')!
+    await act(async () => {
+      typeInto(firstTag, 'propia')
+    })
+    await act(async () => {
+      click(byText('Agregar'))
+    })
+    await flush()
+    const secondTag = container.querySelector<HTMLInputElement>('[aria-label="Nueva etiqueta"]')!
+    await act(async () => {
+      typeInto(secondTag, 'balada')
+    })
+    await act(async () => {
+      secondTag.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    })
+    await flush()
     await act(async () => {
       click(byText('Guardar'))
     })
@@ -362,6 +381,14 @@ describe('App', () => {
     })
     await flush()
 
+    // Los datos arrancan plegados: el resumen nombra la canción y abrirlos pide un toque.
+    expect(container.querySelector('#song-title')).toBeNull()
+    expect(container.querySelector('.meta-summary')?.textContent).toContain('Otra Canción')
+    await act(async () => {
+      click(container.querySelector('.meta-summary')!)
+    })
+    await flush()
+
     const title = container.querySelector<HTMLInputElement>('#song-title')!
     expect(title.value).toBe('Otra Canción')
     await act(async () => {
@@ -387,6 +414,10 @@ describe('App', () => {
     })
     await flush()
     await act(async () => {
+      click(container.querySelector('.meta-summary')!)
+    })
+    await flush()
+    await act(async () => {
       click(byText('Borrar'))
     })
     await flush()
@@ -394,6 +425,101 @@ describe('App', () => {
     expect(confirm).toHaveBeenCalled()
     expect(container.querySelectorAll('.row')).toHaveLength(1)
     confirm.mockRestore()
+  })
+
+  it('toggles known tags and adds a new one from the data panel', async () => {
+    await act(async () => {
+      click(container.querySelectorAll('.row')[0]!)
+    })
+    await flush()
+    await act(async () => {
+      click(container.querySelector('[title="Editar"]')!)
+    })
+    await flush()
+    await act(async () => {
+      click(container.querySelector('.meta-summary')!)
+    })
+    await flush()
+
+    const chip = (label: string) =>
+      [...container.querySelectorAll('.tag-row .chip')].find((item) => item.textContent?.includes(label))!
+    // «pop» ya existe en la biblioteca, así que llega como sugerencia sin marcar.
+    expect(chip('pop').getAttribute('aria-pressed')).toBe('false')
+    await act(async () => {
+      click(chip('pop'))
+    })
+    expect(chip('pop').getAttribute('aria-pressed')).toBe('true')
+
+    await act(async () => {
+      click(byText('+ Nueva'))
+    })
+    await flush()
+    const input = container.querySelector<HTMLInputElement>('[aria-label="Nueva etiqueta"]')!
+    await act(async () => {
+      typeInto(input, 'en vivo')
+    })
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    })
+    await flush()
+    expect(chip('en vivo').getAttribute('aria-pressed')).toBe('true')
+
+    await act(async () => {
+      click(byText('Guardar'))
+    })
+    await flush()
+    const store = await openSongStore('letras')
+    const stored = (await store.list()).find((item) => item.title === 'Otra Canción')
+    store.close()
+    expect(stored?.tags).toEqual(['pop', 'en vivo'])
+  })
+
+  it('keeps the lyric draft when the editor closes and reopens', async () => {
+    await act(async () => {
+      click(container.querySelectorAll('.row')[0]!)
+    })
+    await flush()
+    await act(async () => {
+      click(container.querySelector('[title="Editar"]')!)
+    })
+    await flush()
+
+    const lyrics = container.querySelector<HTMLTextAreaElement>('#song-lyrics')!
+    expect(lyrics.value).toBe('la luna llena sobre el mar')
+    await act(async () => {
+      typeInto(lyrics, 'la luna llena sobre el mar\ncon un verso nuevo')
+    })
+    await flush()
+    expect(container.querySelector('.ed-foot .count')?.textContent).toBe('10 palabras')
+    expect(container.querySelector('.ed-foot')?.textContent).toContain('Borrador guardado')
+
+    // Cancelar no descarta: el borrador queda guardado en el dispositivo.
+    await act(async () => {
+      click(byText('Cancelar'))
+    })
+    await flush()
+    expect(container.querySelector('[role="dialog"]')).toBeNull()
+    expect(container.querySelector('.reader pre')?.textContent).toBe('la luna llena sobre el mar')
+
+    await act(async () => {
+      click(container.querySelector('[title="Editar"]')!)
+    })
+    await flush()
+    expect(container.querySelector<HTMLTextAreaElement>('#song-lyrics')!.value).toContain('con un verso nuevo')
+    expect(container.querySelector('.ed-foot')?.textContent).toContain('Borrador guardado')
+
+    // Guardar consume el borrador y deja la letra nueva en la biblioteca.
+    await act(async () => {
+      click(byText('Guardar'))
+    })
+    await flush()
+    expect(container.querySelector('.reader pre')?.textContent).toContain('con un verso nuevo')
+    await act(async () => {
+      click(container.querySelector('[title="Editar"]')!)
+    })
+    await flush()
+    expect(container.querySelector<HTMLTextAreaElement>('#song-lyrics')!.value).toContain('con un verso nuevo')
+    expect(container.querySelector('.ed-foot')?.textContent).toContain('Sin cambios')
   })
 
   it('keeps the search behind a bar at the bottom and lifts the field to the top edge', async () => {

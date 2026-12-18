@@ -1453,3 +1453,264 @@ mark {
     display: none;
   }
 }
+
+/* ---------- editor (artboard 01 · letra primero) ---------- */
+
+.dialog.editor {
+  height: calc(100dvh - var(--kb, 0px));
+}
+
+@media (min-width: 821px) {
+  .dialog.editor {
+    height: min(86vh, 900px);
+  }
+}
+
+/* The shared dialog header already carries padding and title type; the two
+   actions shrink to 44 px so both fit beside the title on a 320 px phone. */
+.ed-head {
+  gap: 8px;
+}
+
+.ed-head .ed-title {
+  margin: 0 auto;
+}
+
+.ed-action {
+  flex: 0 0 auto;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+.ed-action.btn.primary {
+  padding: 0 18px;
+  font-weight: 600;
+}
+
+.meta-fold {
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--line);
+}
+
+.meta-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px calc(16px + var(--safe-right)) 8px calc(16px + var(--safe-left));
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  transition: background 0.12s;
+}
+
+.meta-summary:active {
+  background: var(--bg-elev-2);
+}
+
+@media (hover: hover) {
+  .meta-summary:hover {
+    background: var(--bg-elev-2);
+  }
+}
+
+.meta-summary .sum {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.meta-summary .sum b {
+  font-size: 16px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta-summary .sum span {
+  font-size: 13.5px;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.meta-summary .edit {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--text-dim);
+}
+
+.meta-summary .chev {
+  display: inline-flex;
+  transition: transform 0.15s;
+}
+
+.meta-summary[aria-expanded='true'] .chev {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .meta-summary .chev {
+    transition: none;
+  }
+}
+
+.meta-fields {
+  display: grid;
+  gap: 10px;
+  padding: 4px calc(16px + var(--safe-right)) 16px calc(16px + var(--safe-left));
+}
+
+.editor .field-label {
+  font-size: 12.5px;
+  color: var(--text-dim);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tag-row .chip {
+  min-height: 44px;
+  font-size: 14.5px;
+}
+
+.tag-row .chip.add {
+  border-style: dashed;
+  color: var(--text-faint);
+}
+
+.tag-new {
+  flex: 1 1 100%;
+  display: flex;
+  gap: 8px;
+}
+
+.tag-new input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--bg-elev-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+}
+
+.tag-new input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.tag-new .btn {
+  flex: 0 0 auto;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+.editor .editor-delete {
+  justify-self: start;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+.editor .lyric-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+
+.editor .lyric-input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  resize: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--lyrics-font);
+  font-size: var(--lyrics-size);
+  line-height: 1.95;
+  letter-spacing: 0.01em;
+  padding: 16px calc(18px + var(--safe-right)) 8px calc(18px + var(--safe-left));
+}
+
+.editor .lyric-input::placeholder {
+  color: var(--text-faint);
+}
+
+.editor .lyric-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.ed-foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px calc(16px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(16px + var(--safe-left));
+  border-top: 1px solid var(--line);
+  color: var(--text-faint);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ed-foot .state {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+}
+
+.ed-foot .state i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.ed-foot .state[data-dirty='false'] i {
+  background: var(--text-faint);
+}
+
+.ed-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  color: var(--danger);
+}
+
+.ed-error .ed-retry {
+  margin-left: auto;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--text);
+  font-size: 15px;
+}

@@ -65,7 +65,7 @@ Cuando seleccionás una carpeta, el importador lee el `meta.json` de cada cuader
 
 ## Borrar letras
 
-- **Una**: abrí la letra → lápiz (✎) → **Borrar**.
+- **Una**: abrí la letra → lápiz (✎) → **Editar datos** → **Borrar letra**.
 - **Varias**: en la lista tocá **Seleccionar**, marcá las que sobran y dale **Borrar N**. Después de borrar queda un aviso **Deshacer** por unos segundos.
 - **Todo un cuaderno**: tocá el chip del cuaderno (por ejemplo `Misa`), después **Seleccionar** → **Todas (N)** → **Borrar N**. Solo se borran las que están filtradas a la vista.
 - **Todo**: no hay botón; se hace borrando los datos del sitio (abajo) y volviendo a importar.
@@ -80,6 +80,7 @@ La interfaz es una sola columna en el teléfono (lista → lector con botón **�
 - Controles grandes: botones de 52 px, filas y chips más altos, buscador de 54 px con texto de 17 px, y un botón flotante de 58 px. Sin `:hover` en pantallas táctiles, así no queda estado colgado al tocar.
 - El buscador y los campos usan 16 px de tipografía: iOS no hace zoom al enfocar.
 - En el lector, el control **A− / A+** mueve el tamaño de la letra entre 16 y 40 px y lo recuerda; el número del medio muestra el valor actual.
+- **El editor** (lápiz ✎ del lector) abre con la letra a pantalla completa y la misma tipografía del lector; **Cancelar** y **Guardar** viven en la barra superior y los datos de la canción se pliegan en una línea que se abre con **Editar datos**: título, artista, etiquetas como chips tocables (las de la biblioteca y **+ Nueva**) y **Borrar letra**. El pie muestra las palabras y el estado: lo que escribís queda como **borrador local** aunque cierres sin guardar, y se recupera al volver a abrir el editor; guardar lo consume.
 - **Modo evento** (botón «Modo evento» bajo el título): oculta la barra, el título, el artista y las etiquetas y deja solo la letra a pantalla completa sobre negro puro con letra blanca (también en tema claro; la lista se retira en pantalla ancha), sin resaltar los términos de la búsqueda. Mantiene la pantalla despierta con el Screen Wake Lock mientras está abierto y, donde el navegador no lo tiene, sigue funcionando igual. Un toque en la letra muestra u oculta el panel flotante con **A− / A+**, **play/pausa** del desplazamiento automático, la **velocidad** (− / +, 10–120 px/s, 30 por defecto) y **Salir**. El auto-scroll avanza la letra con `requestAnimationFrame`, frena al llegar a la última línea, se detiene mientras apoyás el dedo y retoma al soltar; la velocidad se guarda con las preferencias. Todo es local: no pide red.
 - Arriba a la izquierda de la lista, junto a **Letras**, otro **A− / A+** mueve el tamaño de los títulos entre 14 y 26 px (18 px por defecto) y lo recuerda: sirve para achicar los títulos y ver más filas o agrandarlos sin abrir el lector.
 - Los diálogos ocupan la pantalla completa con acciones al pie (Cancelar / Guardar a lo ancho), y el footer respeta el área segura.
@@ -124,6 +125,7 @@ src/
   lib/duplicates.ts    índice de duplicados por título, letra idéntica y letra parecida
   lib/backup.ts        export/parseo JSON validado
   lib/prefs.ts         preferencias
+  lib/editorDraft.ts   borrador local del editor por canción
 scripts/               íconos PWA y chequeo del build offline
 ```
 

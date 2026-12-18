@@ -103,6 +103,14 @@ export function TextSizeIcon({ size = 16 }: IconProps) {
   )
 }
 
+export function ChevronDownIcon({ size = 16 }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  )
+}
+
 export function ExpandIcon({ size = 16 }: IconProps) {
   return (
     <svg {...base(size)}>
